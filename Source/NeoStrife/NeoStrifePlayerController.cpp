@@ -41,6 +41,9 @@ ANeoStrifePlayerController::ANeoStrifePlayerController()
 	static ConstructorHelpers::FObjectFinder<UInputAction> throw_action(TEXT("/Game/Input/Actions/IA_Throw"));
 	ThrowAction = throw_action.Object;
 
+	static ConstructorHelpers::FObjectFinder<UInputAction> hook_action(TEXT("/Game/Input/Actions/IA_Hook"));
+	HookAction = hook_action.Object;
+
 	/* End Find Object */
 }
 
@@ -59,6 +62,7 @@ void ANeoStrifePlayerController::SetupInputComponent()
 		EnhancedInputComponent->BindAction(DashAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Dash);
 		EnhancedInputComponent->BindAction(KickAction, ETriggerEvent::Triggered, this, &ANeoStrifePlayerController::Kick);
 		EnhancedInputComponent->BindAction(ThrowAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Throw);
+		EnhancedInputComponent->BindAction(HookAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Hook);
 	}
 }
 
@@ -124,4 +128,9 @@ void ANeoStrifePlayerController::Kick()
 void ANeoStrifePlayerController::Throw()
 {
 	InterfaceContorlled->IThrow();
+}
+
+void ANeoStrifePlayerController::Hook()
+{
+	InterfaceContorlled->IHook();
 }

@@ -22,6 +22,7 @@ enum class eCardType : uint8
 	eCardAbilitySpeed  UMETA(DisplayName = "CardAbilitySpeed"),
 	eCardWeaponMele    UMETA(DisplayName = "CardWeaponMele"),
 	eCardWeaponGun     UMETA(DisplayName = "CardWeaponGun"),
+	eCardWeaponHook    UMETA(DisplayName = "CardWeaponHook"),
 	eCardMax           UMETA(DisplayName = "Max")
 };
 

@@ -18,6 +18,7 @@ public class NeoStrife : ModuleRules
             "UMG",
             "Slate", 
             "SlateCore",
+            "CableComponent",
             "DBTween"
         });
 

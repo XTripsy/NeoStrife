@@ -32,7 +32,7 @@ void LibraryFunction::LibraryCapsuleTraceByChannel(UWorld* World, FVector Start,
 	FColor TraceColor = bHit ? FColor::Green : FColor::Red;
 	DrawDebugCapsule(
 		World,
-		(Start + End) / 2,
+		End,//(Start + End) / 2,
 		HalfHeight,
 		Radius,
 		FQuat::Identity,

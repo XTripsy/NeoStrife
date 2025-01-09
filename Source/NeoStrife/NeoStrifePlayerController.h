@@ -58,6 +58,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, meta = (AllowPrivateAccess = "true"))
 	UInputAction* ThrowAction;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, meta = (AllowPrivateAccess = "true"))
+	UInputAction* HookAction;
+
 private:
 	UPROPERTY()
 	UObject* ObjectControlled;
@@ -73,6 +76,7 @@ private:
 	void Dash();
 	void Kick();
 	void Throw();
+	void Hook();
 
 protected:
 	// Begin Actor interface

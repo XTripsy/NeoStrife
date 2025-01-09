@@ -33,4 +33,5 @@ public:
 	virtual void IDash() {};
 	virtual void IKick() {};
 	virtual void IThrow() {};
+	virtual void IHook() {};
 };

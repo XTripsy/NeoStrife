@@ -18,8 +18,11 @@
 #include "Library/LibraryCard.h"
 #include "Components/SplineComponent.h"
 #include "Components/CharacterComponent.h"
+#include "CableComponent.h"
 #include <vector>
 #include "NeoStrifeCharacter.generated.h"
+
+#define ECC_Hook ECC_GameTraceChannel1
 
 class UInputComponent;
 class USkeletalMeshComponent;
@@ -36,7 +39,8 @@ enum eMovementMode
 	eWallRun,
 	eSlide,
 	eDash,
-	eZipline
+	eZipline,
+	eHook
 };
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -66,6 +70,7 @@ protected:
 private:
 	// function movement
 
+	void WallStepDown();
 	void WallRun();
 	void OnWallRunProcess(FHitResult hit);
 	void UnWallRunProcess();
@@ -100,6 +105,19 @@ private:
 	UFUNCTION()
 	void BindZiplinePositionUpdate(FVector value);
 
+	bool Vaulting();
+	void ThicknessVaulting();
+	void HeightVaulting(FVector start, FVector end);
+	void WidthVaulting(FVector start, FVector end);
+	UFUNCTION()
+	void BindLaunchVaulting(FVector value);
+	UFUNCTION()
+	void BindVaultingVelocityUpdate(float value);
+
+	UFUNCTION()
+	void BindHookVelocity(FVector value);
+
+	void Hook();
 
 private:
 	// function weapon
@@ -125,24 +143,35 @@ private:
 	UDBTweenFloat* TweenSlideEnd;
 	UDBTweenFloat* TweenDashVelocity;
 	UDBTweenVector3D* TweenZiplinePosition;
+	UDBTweenFloat* TweenVaultingVelocity;
+	UDBTweenVector3D* TweenHookVelocity;
 
 	bool bDoOnceWallRun;
 	float fDirectionWallRun, fDirectionWallRunCamera, fSpeedWallRun;
 
 	FVector vDirectionSlide, vDirectionForwardSlide;
 	float fSpeedSlide;
-	bool bIsCanStandSlide = true, bIsCanForwardSlide = true, bIsReverseSlide, bIsSliding;
+	bool bIsCanStandSlide = true, bIsCanForwardSlide = true, bIsReverseSlide, bIsSliding, bIsCanJumpSliding;
 
 	USplineComponent* uZipline;
 	int8 iDirectionZipline, iPointsZipline;
 	float fSpeedZipline, fLengthZipline;
 	bool bDoOnceZipline;
 
+	FVector vDirectionVaulting, vDirectionLaunchVaulting, vDirectionLandedVaulting;
+	float fHeightVaulting;
+	bool bIsCanVaulting;
+
 private:
 	// variable weapon
 
 	std::vector<FCardComponents> lOwnCard;
 	int8 iLengthCard, iIndexOwnCard, iIndexSwitchCard;
+	
+	// variable weapon hook
+	FVector vLocationHook, vRightInputHook, vDirectionUpHook;
+	bool bIsCanHook;
+	float fDistanceHook;
 
 public:
 	//InterfaceControlled
@@ -156,6 +185,7 @@ public:
 	virtual void IDash() override;
 	virtual void IKick() override;
 	virtual void IThrow() override;
+	virtual void IHook() override;
 
 	//InterfaceCharacter
 	virtual void IAddCard(FCardComponents card) override;

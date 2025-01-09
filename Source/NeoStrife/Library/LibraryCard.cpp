@@ -26,6 +26,9 @@ void LibraryCard::LibraryCardUse(FCardComponents card, UWorld* world)
 		case eCardType::eCardWeaponGun:
 			CardAbilityUse(card, eCardCategory::eCardWeaponGun, world);
 			break;
+		case eCardType::eCardWeaponHook:
+			CardAbilityUse(card, eCardCategory::eCardWeaponGun, world);
+			break;
 		case eCardType::eCardMax:
 			break;
 		default:

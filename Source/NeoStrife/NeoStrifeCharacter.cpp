@@ -11,7 +11,8 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/LocalPlayer.h"
 #include "Components/CharacterComponent.h"
-#include <Kismet/GameplayStatics.h>
+#include "Kismet/GameplayStatics.h"
+#include "Kismet/KismetMathLibrary.h"
 #include "GameFramework/HUD.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
@@ -39,7 +40,7 @@ ANeoStrifeCharacter::ANeoStrifeCharacter()
 	CharacterComponent->SetComponentIncrease(eComponentStamina, 100);
 
 	fSpeedWallRun = 1000.0f;
-	fSpeedSlide = 750.0f;
+	fSpeedSlide = 700.0f;
 	fSpeedZipline = 1000.0f;
 	GetCharacterMovement()->MaxWalkSpeed = 630.0f;
 	GetCharacterMovement()->JumpZVelocity = 420*1.1f;
@@ -50,7 +51,7 @@ ANeoStrifeCharacter::ANeoStrifeCharacter()
 void ANeoStrifeCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-
+	UE_LOG(LogTemp, Warning, TEXT("ECC_Hook (GameTraceChannel1): %d"), ECC_GameTraceChannel1);
 	InterfaceHUD = Cast<IInterfaceHUD>(UGameplayStatics::GetPlayerController(GetWorld(), 0)->GetHUD());
 }
 
@@ -68,9 +69,12 @@ void ANeoStrifeCharacter::Tick(float DeltaTime)
 		case eWalk:
 			Zipline();
 			Sliding();
+			Hook();
 			break;
 		case eFalling:
+			WallStepDown();
 			WallRun();
+			Hook();
 			break;
 		case eWallRun:
 			WallRun();
@@ -116,6 +120,20 @@ void ANeoStrifeCharacter::Tick(float DeltaTime)
 				}
 			);
 
+			start = GetActorLocation() + GetActorForwardVector() * 85;
+			end = GetActorUpVector() * -1000 + start;
+
+			LibraryFunction::LibraryLineTraceByChannel(GetWorld(), start, end, ECC_Visibility, this, false,
+				[this](FHitResult hit)
+				{
+					bIsCanJumpSliding = false;
+				},
+				[this]()
+				{
+					bIsCanJumpSliding = true;
+				}
+			);
+
 			#pragma endregion
 			break;
 		case eDash:
@@ -133,6 +151,8 @@ void ANeoStrifeCharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
 	GetCharacterMovement()->AirControl = 15.0f;
+	GetCharacterMovement()->GravityScale = 1;
+	GetCharacterMovement()->SetWalkableFloorAngle(44);
 }
 
 void ANeoStrifeCharacter::OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode)
@@ -158,7 +178,7 @@ void ANeoStrifeCharacter::OnMovementModeChanged(EMovementMode PreviousMovementMo
 		case MOVE_Falling:
 
 			if (eCurrentMovementMode == eMovementMode::eWallRun || eCurrentMovementMode == eMovementMode::eZipline || 
-				eCurrentMovementMode == eMovementMode::eSlide)
+				eCurrentMovementMode == eMovementMode::eSlide || eCurrentMovementMode == eMovementMode::eHook)
 				return;
 
 			eCurrentMovementMode = eMovementMode::eFalling;
@@ -170,6 +190,33 @@ void ANeoStrifeCharacter::OnMovementModeChanged(EMovementMode PreviousMovementMo
 }
 
 #pragma region Wall Run
+
+void ANeoStrifeCharacter::WallStepDown()
+{
+	FVector start = GetActorLocation();
+	FVector end = GetActorUpVector() * -150 + start;
+	FVector cross_up;
+
+	LibraryFunction::LibraryLineTraceByChannel(GetWorld(), start, end, ECC_Visibility, this, false,
+		[&](FHitResult hit)
+		{
+			if (!hit.GetActor()->ActorHasTag("WallStepDown"))
+				return;
+
+			cross_up = FVector::CrossProduct(-hit.GetActor()->GetActorForwardVector(), hit.Normal).GetSafeNormal() * -150.0f;
+			GetCharacterMovement()->GravityScale = 0;
+			GetCharacterMovement()->SetWalkableFloorAngle(75);
+			GetCharacterMovement()->Velocity = FVector(GetCharacterMovement()->Velocity.X, cross_up.Y, cross_up.Z);
+			GetCharacterMovement()->AirControl = 5.0f;
+		},
+		[this]()
+		{
+			GetCharacterMovement()->GravityScale = 1;
+			GetCharacterMovement()->SetWalkableFloorAngle(44);
+			GetCharacterMovement()->AirControl = 15.0f;
+		}
+	);
+}
 
 void ANeoStrifeCharacter::WallRun()
 {
@@ -183,7 +230,7 @@ void ANeoStrifeCharacter::WallRun()
 			if (GetCharacterMovement()->Velocity.Z > 0)
 				return;
 
-			fDirectionWallRunCamera = FVector::DotProduct(hit.GetActor()->GetActorRightVector(), GetActorRightVector());
+			fDirectionWallRunCamera = FVector::DotProduct(hit.Normal.GetSafeNormal(), GetActorRightVector());
 			fDirectionWallRunCamera = FMathf::Clamp(fDirectionWallRunCamera, -1, 1);
 
 
@@ -260,7 +307,7 @@ void ANeoStrifeCharacter::WallRunJump()
 	LibraryFunction::LibraryCapsuleTraceByChannel(GetWorld(), start, start, radius, half_height, ECC_Visibility, this, false,
 		[this](FHitResult hit)
 		{
-			LaunchCharacter(hit.GetActor()->GetActorRightVector() * 400 + hit.GetActor()->GetActorForwardVector() * 
+			LaunchCharacter(hit.Normal.GetSafeNormal() * 400 + hit.GetActor()->GetActorForwardVector() * 
 				fDirectionWallRun * 400 + GetActorUpVector() * 400, true, true);
 		},
 		[this]()
@@ -315,7 +362,7 @@ void ANeoStrifeCharacter::Sliding()
 				bIsSliding = true;
 				vDirectionSlide = FVector(hit.ImpactNormal.X, hit.ImpactNormal.Y, 0).GetSafeNormal();
 				vDirectionForwardSlide = vDirectionSlide;
-				TweenSlideVelocity = UDBTweenFloat::DOFloat("BindSlideVelocity", 1.0f, 1, 2, EaseType::OutCubic, false);
+				TweenSlideVelocity = UDBTweenFloat::DOFloat("BindSlideVelocity", .2f, 1, 2, EaseType::OutCubic, false);
 				TweenSlideVelocity->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideVelocityUpdate);
 				TweenSlideVelocity->OnFirst.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideOnce);
 				TweenSlideVelocity->OnComplete.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideOnce);
@@ -379,7 +426,7 @@ void ANeoStrifeCharacter::BindSlideOnce(float value)
 			TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
 			break;
 		case 2:
-			start_true = (GetActorForwardVector() * 100) + (GetActorUpVector() * 50) + GetActorLocation();
+			start_true = (GetActorForwardVector() * 80) + (GetActorUpVector() * 50) + GetActorLocation();
 			start_false = GetActorLocation();
 			start_line = GetActorLocation();
 			end_line = GetActorUpVector() * -1000 + start_line;
@@ -574,7 +621,7 @@ void ANeoStrifeCharacter::OnZiplineProcess(FHitResult hit)
 	else
 	{
 		eCurrentMovementMode = eMovementMode::eZipline;
-		GetCharacterMovement()->Velocity = spline_direction * fSpeedZipline * iDirectionZipline;
+		GetCharacterMovement()->Velocity = FMath::VInterpTo(GetCharacterMovement()->Velocity, spline_direction * fSpeedZipline * iDirectionZipline, GetWorld()->GetDeltaSeconds(), 100.0f);
 	}
 }
 
@@ -596,19 +643,194 @@ void ANeoStrifeCharacter::BindZiplinePositionUpdate(FVector value)
 
 #pragma endregion
 
+#pragma region Vaulting
+
+bool ANeoStrifeCharacter::Vaulting()
+{
+	if (GetCharacterMovement()->Velocity.Length() > 300)
+		ThicknessVaulting();
+	
+	if (bIsCanVaulting)
+	{
+		TweenSlideCamera->DBTweenStop("BindSlideCamera");
+		TweenZiplinePosition = UDBTweenVector3D::DOVector3D("ZiplinePosition", .3f, GetActorLocation(), vDirectionVaulting, EaseType::Linear, false);
+		TweenZiplinePosition->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindZiplinePositionUpdate);
+		TweenZiplinePosition->OnComplete.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindLaunchVaulting);
+		GetCapsuleComponent()->SetCapsuleRadius(fHeightVaulting);
+		TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .15f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight(), fHeightVaulting, EaseType::OutCubic, false);
+		TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);
+		GetCharacterMovement()->GravityScale = 0;
+	}
+
+	return bIsCanVaulting;
+}
+
+void ANeoStrifeCharacter::ThicknessVaulting()
+{
+	FVector start_front_thickness = GetActorLocation() + GetActorUpVector() * -80;
+	FVector end_front_thickness = GetActorForwardVector() * 300 + start_front_thickness;
+	FVector start_back_thickness, end_back_thickness;
+
+	float mid_location;
+	FVector start_width, end_width;
+	bIsCanVaulting = false;
+
+	LibraryFunction::LibraryLineTraceByChannel(GetWorld(), start_front_thickness, end_front_thickness, ECC_Visibility, this, false,
+		[&](FHitResult hit_front_thickness)
+		{
+			if (!hit_front_thickness.GetActor()->ActorHasTag("Vaulting"))
+				return;
+
+			start_back_thickness = hit_front_thickness.Location + (GetActorForwardVector() * 150);
+			end_back_thickness = hit_front_thickness.Location;
+			vDirectionLaunchVaulting = GetActorForwardVector();
+			vDirectionLandedVaulting = start_back_thickness;
+
+			LibraryFunction::LibraryLineTraceByChannel(GetWorld(), start_back_thickness, end_back_thickness, ECC_Visibility, this, false,
+				[&](FHitResult hit_back_thickness)
+				{
+					if (hit_back_thickness.GetActor() != hit_back_thickness.GetActor())
+						return;
+
+					mid_location = FVector::Dist(hit_front_thickness.ImpactPoint, hit_back_thickness.ImpactPoint) / 2;
+					start_width = hit_back_thickness.ImpactPoint - (GetActorForwardVector() * mid_location);
+					end_width = GetActorUpVector() * 1000 + start_width;
+
+					HeightVaulting(start_width, end_width);
+				}, 
+				[&]() { } );
+		},
+		[&]() { } );
+}
+
+void ANeoStrifeCharacter::HeightVaulting(FVector start, FVector end)
+{
+	FVector start_height, end_height;
+	FVector start_width, end_width;
+
+	LibraryFunction::LibraryLineTraceByChannel(GetWorld(), start, end, ECC_Visibility, this, false,
+		[&](FHitResult hit_up_height)
+		{
+			start_height = hit_up_height.Location;
+			end_height = UKismetMathLibrary::GetForwardVector(UKismetMathLibrary::MakeRotFromX(hit_up_height.Normal)) * 1000 + start;
+
+			LibraryFunction::LibraryLineTraceByChannel(GetWorld(), start_height, end_height, ECC_Visibility, this, false,
+				[&](FHitResult hit_down_height)
+				{
+					start_width = (hit_down_height.TraceStart + hit_down_height.Location) / 2;
+					end_width = start_width + GetActorRightVector() * 1000;
+					fHeightVaulting = hit_down_height.Distance / 7;
+
+					WidthVaulting(start_width, end_width);
+				},
+				[&]() { } );
+		},
+		[&]() { } );
+}
+
+void ANeoStrifeCharacter::WidthVaulting(FVector start, FVector end)
+{
+	FVector start_width_back, end_width_back;
+	float radius = 75, half_height = 75;
+
+	LibraryFunction::LibraryCapsuleTraceByChannel(GetWorld(), start, end, radius, half_height, ECC_Visibility, this, false,
+		[&](FHitResult hit_left_width)
+		{
+			start_width_back = hit_left_width.Location;
+			end_width_back = UKismetMathLibrary::GetForwardVector(UKismetMathLibrary::MakeRotFromX(hit_left_width.Normal)) * 1000 + start_width_back;
+
+			LibraryFunction::LibraryCapsuleTraceByChannel(GetWorld(), start_width_back, end_width_back, radius, half_height, ECC_Visibility, this, false,
+				[&](FHitResult hit_right_width)
+				{
+					if (hit_left_width.GetActor() != hit_right_width.GetActor() && fHeightVaulting < 10)
+						return;
+
+					vDirectionVaulting = start;
+					bIsCanVaulting = true;
+				},
+				[&]() { } );
+		},
+		[&]() { } );
+}
+
+void ANeoStrifeCharacter::BindLaunchVaulting(FVector value)
+{
+	TweenVaultingVelocity = UDBTweenFloat::DOFloat("BindVaultingVelocity", .2f, 1.5f, 2, EaseType::OutCubic, false);
+	TweenVaultingVelocity->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindVaultingVelocityUpdate);
+}
+
+void ANeoStrifeCharacter::BindVaultingVelocityUpdate(float value)
+{
+	GetCharacterMovement()->Velocity = vDirectionLaunchVaulting * 300 * value;
+
+	switch (int(value))
+	{
+		case 1:
+			break;
+		case 2:
+			TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", 1.0f, fHeightVaulting, 96.0f, EaseType::OutCubic, false);
+			TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);
+			GetCharacterMovement()->GravityScale = 1;
+			GetCapsuleComponent()->SetCapsuleRadius(55.0f);
+			bIsCanVaulting = false;
+			break;
+		default:
+			break;
+	}
+}
+
+
+#pragma endregion
+
+#pragma region Hook
+
+void ANeoStrifeCharacter::BindHookVelocity(FVector value)
+{
+	LaunchCharacter(vDirectionUpHook * 50, true, true);
+	GetCharacterMovement()->GravityScale = 1;
+	eCurrentMovementMode = eMovementMode::eFalling;
+	vLocationHook = FVector::Zero();
+	bIsCanHook = false;
+	fDistanceHook = 0;
+}
+
+void ANeoStrifeCharacter::Hook()
+{
+	FVector start = FirstPersonCameraComponent->GetComponentLocation() + FirstPersonCameraComponent->GetForwardVector() * 500;
+	FVector end = FirstPersonCameraComponent->GetForwardVector() * 2000 + start;
+	float max_distance = FVector::Dist(start, end);
+	LibraryFunction::LibraryCapsuleTraceByChannel(GetWorld(), start, end, 80, 80, ECC_Visibility, this, false,
+		[&](FHitResult hit)
+		{
+			if (!hit.GetActor()->ActorHasTag("Hook"))
+				return;
+
+			bIsCanHook = true;
+			vLocationHook = hit.GetActor()->GetActorLocation();
+			vDirectionUpHook = hit.GetActor()->GetActorUpVector();
+			fDistanceHook = FMath::Clamp(hit.Distance / max_distance, 0.0f, 1.0f);
+		},
+		[&]()
+		{
+			bIsCanHook = false;
+			vLocationHook = FVector::Zero();
+			fDistanceHook = 0;
+		}
+	);
+}
+
+#pragma endregion
+
 void ANeoStrifeCharacter::IMove(const FInputActionValue& Value)
 {
 	FVector2D MovementVector = Value.Get<FVector2D>();
 	FVector vector_right;
 
+	if (bIsCanVaulting)
+		return;
+
 	switch (eCurrentMovementMode)
 	{
-		case eNone:
-			break;
-		case eWalk:
-			break;
-		case eFalling:
-			break;
 		case eWallRun:
 			return;
 			break;
@@ -619,9 +841,11 @@ void ANeoStrifeCharacter::IMove(const FInputActionValue& Value)
 			vDirectionSlide += vector_right * -MovementVector.X * .01f;
 			return;
 			break;
-		case eDash:
-			break;
 		case eZipline:
+			return;
+			break;
+		case eHook:
+			vRightInputHook = GetActorRightVector() * MovementVector.X * .5f;
 			return;
 			break;
 		default:
@@ -645,6 +869,9 @@ void ANeoStrifeCharacter::ILook(const FInputActionValue& Value)
 
 void ANeoStrifeCharacter::IJump()
 {
+	if (Vaulting())
+		return;
+
 	switch (eCurrentMovementMode)
 	{
 		case eWalk:
@@ -652,6 +879,24 @@ void ANeoStrifeCharacter::IJump()
 			break;
 		case eWallRun:
 			WallRunJump();
+			break;
+		case eSlide:
+			if (bIsSliding && bIsCanJumpSliding)
+			{
+				TweenSlideVelocity->DBTweenStop("BindSlideVelocity");
+				TweenSlideEnd->DBTweenStop("BindSlideEnd");
+				TweenSlideCamera->DBTweenStop("BindSlideCamera");
+				TweenCameraPOV->DBTweenStop("BindCameraPOV");
+				TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .3f, 48.0f, 96.0f, EaseType::OutCubic, false);
+				TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);
+				TweenCameraPOV = UDBTweenFloat::DOFloat("BindCameraPOV", .3f, FirstPersonCameraComponent->FieldOfView, 90, EaseType::Linear, false);
+				TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
+				eCurrentMovementMode = eMovementMode::eWalk;
+				bIsCanStandSlide = true;
+				bIsCanForwardSlide = true;
+				bIsReverseSlide = false;
+				LaunchCharacter(GetActorUpVector() * 1700, false, false);
+			}
 			break;
 		case eZipline:
 			UnZiplineProcess();
@@ -787,6 +1032,37 @@ void ANeoStrifeCharacter::IThrow()
 	}
 
 	InterfaceHUD->IChangeCardHUD(lOwnCard, iIndexOwnCard);
+}
+
+void ANeoStrifeCharacter::IHook()
+{
+	switch (eCurrentMovementMode)
+	{
+		case eNone:
+			break;
+		case eWalk:
+			if (!bIsCanHook)
+				return;
+
+			TweenHookVelocity = UDBTweenVector3D::DOVector3D("HookVelocity", 1.5f * fDistanceHook, GetActorLocation(), vLocationHook, EaseType::InOutQuad, false);
+			TweenHookVelocity->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindZiplinePositionUpdate);
+			TweenHookVelocity->OnComplete.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindHookVelocity);
+			GetCharacterMovement()->GravityScale = 0;
+			eCurrentMovementMode = eMovementMode::eHook;
+			break;
+		case eFalling:
+			if (!bIsCanHook)
+				return;
+
+			TweenHookVelocity = UDBTweenVector3D::DOVector3D("HookVelocity", 1.5f * fDistanceHook, GetActorLocation(), vLocationHook, EaseType::InOutQuad, false);
+			TweenHookVelocity->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindZiplinePositionUpdate);
+			TweenHookVelocity->OnComplete.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindHookVelocity);
+			GetCharacterMovement()->GravityScale = 0;
+			eCurrentMovementMode = eMovementMode::eHook;
+			break;
+		default:
+			break;
+	}
 }
 
 void ANeoStrifeCharacter::IAddCard(FCardComponents card)
