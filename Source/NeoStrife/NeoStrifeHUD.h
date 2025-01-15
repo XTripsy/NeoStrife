@@ -8,6 +8,9 @@
 #include "Components/Overlay.h"
 #include "Components/Widget.h"
 #include "Components/TextBlock.h"
+#include "Components/CanvasPanelSlot.h"
+#include "Components/CanvasPanel.h"
+#include "Rendering/SlateRenderTransform.h"
 #include "Interface/InterfaceHUD.h"
 #include "Library/LibraryCard.h"
 #include "NeoStrifeHUD.generated.h"
@@ -22,6 +25,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaTime) override;
 
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Widget")
@@ -29,18 +33,26 @@ private:
 
 	UPROPERTY()
 	UUserWidget* WidgetCharacter;
+	UWidget* WidgetCharacterFloatingPanel;
+	UImage* WidgetCharacterCrosshair;
+	UImage* WidgetCharacterMovementDisplay;
 	TArray<UWidget*> OverlayWidget;
 	TArray<UOverlay*> WidgetCharacterCards;
 	TArray<UImage*> WidgetCharacterCardsTexture;
 	TArray<UTextBlock*> WidgetCharacterCardsTextDurability;
 	TArray<UTextBlock*> WidgetCharacterCardsTextName;
 
-private:
-	void VisibilityCard(ESlateVisibility condition, int length);
+	TArray<UTexture2D*> Crosshairs;
+	TArray<UTexture2D*> Movements;
+
+	UTextBlock* WidgetCharacterTimer;
 
 public:
 	// interface Hud
 
-	virtual void IChangeCardHUD(std::vector<FCardComponents> card, int selected) override;
+	virtual void IDisplayingCardHUD(std::vector<FCardComponents> cards) override;
+	virtual void IChangeCrosshair(int crosshair_type) override;
+	virtual void IChangeMovementDisplay(int movement_type) override;
+	virtual void IFloatingPanel(float yPos, float angle, FVector2D scale) override;
 	
 };

@@ -34,4 +34,5 @@ public:
 	virtual void IKick() {};
 	virtual void IThrow() {};
 	virtual void IHook() {};
+	virtual void IUnHook() {};
 };

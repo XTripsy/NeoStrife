@@ -62,7 +62,8 @@ void ANeoStrifePlayerController::SetupInputComponent()
 		EnhancedInputComponent->BindAction(DashAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Dash);
 		EnhancedInputComponent->BindAction(KickAction, ETriggerEvent::Triggered, this, &ANeoStrifePlayerController::Kick);
 		EnhancedInputComponent->BindAction(ThrowAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Throw);
-		EnhancedInputComponent->BindAction(HookAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Hook);
+		EnhancedInputComponent->BindAction(HookAction, ETriggerEvent::Triggered, this, &ANeoStrifePlayerController::Hook);
+		EnhancedInputComponent->BindAction(HookAction, ETriggerEvent::Completed, this, &ANeoStrifePlayerController::UnHook);
 	}
 }
 
@@ -133,4 +134,9 @@ void ANeoStrifePlayerController::Throw()
 void ANeoStrifePlayerController::Hook()
 {
 	InterfaceContorlled->IHook();
+}
+
+void ANeoStrifePlayerController::UnHook()
+{
+	InterfaceContorlled->IUnHook();
 }

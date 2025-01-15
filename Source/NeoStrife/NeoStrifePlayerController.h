@@ -77,6 +77,7 @@ private:
 	void Kick();
 	void Throw();
 	void Hook();
+	void UnHook();
 
 protected:
 	// Begin Actor interface

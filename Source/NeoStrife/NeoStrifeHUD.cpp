@@ -4,10 +4,35 @@
 #include "NeoStrifeHUD.h"
 #include "Blueprint/WidgetTree.h"
 #include "Blueprint/UserWidget.h"
+#include "Components/CanvasPanel.h"
 
 ANeoStrifeHUD::ANeoStrifeHUD()
 {
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureDefaultCrosshair(TEXT("/Game/Widget/Texture/DefaultCrosshair"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureHookCrosshair(TEXT("/Game/Widget/Texture/HookCrosshair"));
+	Crosshairs.Add(TextureDefaultCrosshair.Object);
+	Crosshairs.Add(TextureHookCrosshair.Object);
 
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureMovementIdle(TEXT("/Game/Widget/Texture/Idle"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureMovementRun(TEXT("/Game/Widget/Texture/Run"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureMovementFalling(TEXT("/Game/Widget/Texture/Falling"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureMovementJump(TEXT("/Game/Widget/Texture/Jump"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureMovementWallRun(TEXT("/Game/Widget/Texture/WallRun"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureMovementSlide(TEXT("/Game/Widget/Texture/Slide"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureMovementHook(TEXT("/Game/Widget/Texture/Hook"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureMovementVault(TEXT("/Game/Widget/Texture/Vault"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureMovementZipline(TEXT("/Game/Widget/Texture/Zipline"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> TextureMovementDash(TEXT("/Game/Widget/Texture/Dash"));
+	Movements.Add(TextureMovementIdle.Object);
+	Movements.Add(TextureMovementRun.Object);
+	Movements.Add(TextureMovementFalling.Object);
+	Movements.Add(TextureMovementJump.Object);
+	Movements.Add(TextureMovementWallRun.Object);
+	Movements.Add(TextureMovementSlide.Object);
+	Movements.Add(TextureMovementHook.Object);
+	Movements.Add(TextureMovementVault.Object);
+	Movements.Add(TextureMovementZipline.Object);
+	Movements.Add(TextureMovementDash.Object);
 }
 
 void ANeoStrifeHUD::BeginPlay()
@@ -18,7 +43,7 @@ void ANeoStrifeHUD::BeginPlay()
 	WidgetCharacter = CreateWidget<UUserWidget>(GetWorld(), WidgetClass);
 	WidgetCharacter->AddToViewport();
 
-	WidgetCharacterCards.Add(Cast<UOverlay>(WidgetCharacter->WidgetTree->FindWidget(FName("FirstCard"))));
+	/*WidgetCharacterCards.Add(Cast<UOverlay>(WidgetCharacter->WidgetTree->FindWidget(FName("FirstCard"))));
 	OverlayWidget.Add(StaticCast<UWidget*>(WidgetCharacterCards[0]));
 	WidgetCharacterCardsTexture.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("CardTexture_1"))));
 	WidgetCharacterCardsTextName.Add(Cast<UTextBlock>(WidgetCharacter->WidgetTree->FindWidget(FName("CardName_1"))));
@@ -28,50 +53,91 @@ void ANeoStrifeHUD::BeginPlay()
 	OverlayWidget.Add(StaticCast<UWidget*>(WidgetCharacterCards[1]));
 	WidgetCharacterCardsTexture.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("CardTexture_2"))));
 	WidgetCharacterCardsTextName.Add(Cast<UTextBlock>(WidgetCharacter->WidgetTree->FindWidget(FName("CardName_2"))));
-	WidgetCharacterCardsTextDurability.Add(Cast<UTextBlock>(WidgetCharacter->WidgetTree->FindWidget(FName("CardDurability_2"))));
+	WidgetCharacterCardsTextDurability.Add(Cast<UTextBlock>(WidgetCharacter->WidgetTree->FindWidget(FName("CardDurability_2"))));*/
+
+	WidgetCharacterCards.Add(Cast<UOverlay>(WidgetCharacter->WidgetTree->FindWidget(FName("Card_1"))));
+	OverlayWidget.Add(StaticCast<UWidget*>(WidgetCharacterCards[0]));
+	WidgetCharacterCards.Add(Cast<UOverlay>(WidgetCharacter->WidgetTree->FindWidget(FName("Card_2"))));
+	OverlayWidget.Add(StaticCast<UWidget*>(WidgetCharacterCards[1]));
+	WidgetCharacterCards.Add(Cast<UOverlay>(WidgetCharacter->WidgetTree->FindWidget(FName("Card_3"))));
+	OverlayWidget.Add(StaticCast<UWidget*>(WidgetCharacterCards[2]));
+	WidgetCharacterCards.Add(Cast<UOverlay>(WidgetCharacter->WidgetTree->FindWidget(FName("Card_4"))));
+	OverlayWidget.Add(StaticCast<UWidget*>(WidgetCharacterCards[3]));
+	WidgetCharacterCards.Add(Cast<UOverlay>(WidgetCharacter->WidgetTree->FindWidget(FName("Card_5"))));
+	OverlayWidget.Add(StaticCast<UWidget*>(WidgetCharacterCards[4]));
+
+	WidgetCharacterCardsTexture.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("CardTexture_1"))));
+	WidgetCharacterCardsTexture.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("CardTexture_2"))));
+	WidgetCharacterCardsTexture.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("CardTexture_3"))));
+	WidgetCharacterCardsTexture.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("CardTexture_4"))));
+	WidgetCharacterCardsTexture.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("CardTexture_5"))));
+
+	WidgetCharacterCrosshair = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("Crosshair")));
+	WidgetCharacterMovementDisplay = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("MovementDisplay")));
+	WidgetCharacterFloatingPanel = Cast<UWidget>(WidgetCharacter->WidgetTree->FindWidget(FName("FloatingPanel")));
 
 	OverlayWidget[0]->SetVisibility(ESlateVisibility::Hidden);
 	OverlayWidget[1]->SetVisibility(ESlateVisibility::Hidden);
 }
 
-void ANeoStrifeHUD::VisibilityCard(ESlateVisibility condition, int length)
+void ANeoStrifeHUD::Tick(float DeltaTime)
 {
-	OverlayWidget[0]->SetVisibility(condition);
-
-	if (length < 2)
-		return;
-
-	OverlayWidget[1]->SetVisibility(condition);
+	Super::Tick(DeltaTime);
+	/*float time = GetWorld()->GetTimeSeconds();
+	UE_LOG(LogTemp, Error, TEXT("time %f"), time);*/
 }
 
-void ANeoStrifeHUD::IChangeCardHUD(std::vector<FCardComponents> card, int selected)
+void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards)
 {
-	if (card.empty())
-	{
-		VisibilityCard(ESlateVisibility::Hidden, 2);
-		return;
-	}
-
 	FSlateBrush brush;
 
-	brush.SetResourceObject(card[selected].card_card);
-	WidgetCharacterCardsTexture[0]->SetBrush(brush);
-	WidgetCharacterCardsTextName[0]->SetText(FText::FromString(card[selected].card_name));
-	WidgetCharacterCardsTextDurability[0]->SetText(FText::FromString(FString::FromInt(card[selected].card_durability)));
-
-	if (card.size() < 2)
+	if (cards.empty())
 	{
-		VisibilityCard(ESlateVisibility::Hidden, 2);
-		VisibilityCard(ESlateVisibility::Visible, 1);
+		for (size_t i = 0; i < 5; i++)
+		{
+			OverlayWidget[i]->SetVisibility(ESlateVisibility::Hidden);
+		}
 		return;
 	}
 
-	selected = (selected + 1) % card.size();
+	for (size_t i = 0; i < 5; i++)
+	{
+		if (i > cards.size()-1)
+			OverlayWidget[i]->SetVisibility(ESlateVisibility::Hidden);
+		else
+		{
+			brush.SetResourceObject(cards[i].card_card);
+			WidgetCharacterCardsTexture[i]->SetBrush(brush);
+			OverlayWidget[i]->SetVisibility(ESlateVisibility::Visible);
+		}
+	}
+}
 
-	brush.SetResourceObject(card[selected].card_card);
-	WidgetCharacterCardsTexture[1]->SetBrush(brush);
-	WidgetCharacterCardsTextName[1]->SetText(FText::FromString(card[selected].card_name));
-	WidgetCharacterCardsTextDurability[1]->SetText(FText::FromString(FString::FromInt(card[selected].card_durability)));
+void ANeoStrifeHUD::IChangeCrosshair(int crosshair_type)
+{
+	FSlateBrush brush;
+	brush.SetResourceObject(Crosshairs[crosshair_type]);
+	WidgetCharacterCrosshair->SetBrush(brush);
+}
 
-	VisibilityCard(ESlateVisibility::Visible, 2);
+void ANeoStrifeHUD::IChangeMovementDisplay(int movement_type)
+{
+	FSlateBrush brush;
+	brush.SetResourceObject(Movements[movement_type]);
+	WidgetCharacterMovementDisplay->SetBrush(brush);
+}
+
+void ANeoStrifeHUD::IFloatingPanel(float yPos, float angle, FVector2D scale)
+{
+	FVector2D Translation(0.0f, yPos);
+	FVector2D Shear(0.0f, 0.0f);
+	float Angle = 0.0f;
+
+	FWidgetTransform NewTransform;
+	NewTransform.Translation = Translation;
+	NewTransform.Scale = scale;
+	NewTransform.Shear = Shear;
+	NewTransform.Angle = angle;
+
+	WidgetCharacterFloatingPanel->SetRenderTransform(NewTransform);
 }

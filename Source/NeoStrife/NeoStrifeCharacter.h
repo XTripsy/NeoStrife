@@ -20,9 +20,29 @@
 #include "Components/CharacterComponent.h"
 #include "CableComponent.h"
 #include <vector>
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "NeoStrifeCharacter.generated.h"
 
 #define ECC_Hook ECC_GameTraceChannel1
+#define ECC_WallRun ECC_GameTraceChannel2
+#define ECC_Sliding ECC_GameTraceChannel3
+#define ECC_Zipline ECC_GameTraceChannel4
+#define ECC_Vaulting ECC_GameTraceChannel5
+
+#define DefaultCrosshair 0
+#define HookCrosshair 1
+
+#define Movement_Idle 0
+#define Movement_Walk 1
+#define Movement_Falling 2
+#define Movement_Jump 3
+#define Movement_WallRun 4
+#define Movement_Slide 5
+#define Movement_Hook 6
+#define Movement_Vaulting 7
+#define Movement_Zipline 8
+#define Movement_Dash 9
 
 class UInputComponent;
 class USkeletalMeshComponent;
@@ -40,7 +60,8 @@ enum eMovementMode
 	eSlide,
 	eDash,
 	eZipline,
-	eHook
+	eHook,
+	eVaulting
 };
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -80,6 +101,7 @@ private:
 	UFUNCTION()
 	void BindCameraPOV(float value);
 
+	void SlideCondition();
 	void Slide();
 	void Sliding();
 	void SlideEnd();
@@ -98,6 +120,8 @@ private:
 
 	UFUNCTION()
 	void BindDash(float value);
+	UFUNCTION()
+	void BindEndDash(float value);
 
 	void Zipline();
 	void OnZiplineProcess(FHitResult hit);
@@ -116,8 +140,15 @@ private:
 
 	UFUNCTION()
 	void BindHookVelocity(FVector value);
+	UFUNCTION()
+	void BindHookPositionUpdate(FVector value);
 
 	void Hook();
+
+	UFUNCTION()
+	void BindBlendablesUpdate(float value);
+
+	void SwapCard(int condition);
 
 private:
 	// function weapon
@@ -132,10 +163,15 @@ private:
 	IInterfaceHUD* InterfaceHUD;
 
 private:
+	// variable material
+	class UMaterialInterface* PPMaterialActionLine;
+	FWeightedBlendables* PPBlendables;
+
 	// variable movement
 
 	eMovementMode eCurrentMovementMode;
 
+	UDBTweenFloat* TweenPostProcess;
 	UDBTweenFloat* TweenCameraPOV;
 	UDBTweenFloat* TweenWallRunCamera;
 	UDBTweenFloat* TweenSlideVelocity;
@@ -162,14 +198,18 @@ private:
 	float fHeightVaulting;
 	bool bIsCanVaulting;
 
+	float DeltaValue = 0;
+
+	float fSpeedDash;
+
 private:
 	// variable weapon
 
 	std::vector<FCardComponents> lOwnCard;
-	int8 iLengthCard, iIndexOwnCard, iIndexSwitchCard;
+	int8 iLengthCard;
 	
 	// variable weapon hook
-	FVector vLocationHook, vRightInputHook, vDirectionUpHook;
+	FVector vLocationHook, vRightInputHook, vDirectionUpHook, vDirectionForwardHook;
 	bool bIsCanHook;
 	float fDistanceHook;
 
@@ -186,6 +226,7 @@ public:
 	virtual void IKick() override;
 	virtual void IThrow() override;
 	virtual void IHook() override;
+	virtual void IUnHook() override;
 
 	//InterfaceCharacter
 	virtual void IAddCard(FCardComponents card) override;
