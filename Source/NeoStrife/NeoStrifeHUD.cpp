@@ -72,6 +72,13 @@ void ANeoStrifeHUD::BeginPlay()
 	WidgetCharacterCardsTexture.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("CardTexture_4"))));
 	WidgetCharacterCardsTexture.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("CardTexture_5"))));
 
+	WidgetCharacterHealths.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("Heart_3"))));
+	WidgetCharacterHealths.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("Heart_2"))));
+	WidgetCharacterHealths.Add(Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("Heart_1"))));
+
+	WidgetCharacterBloodSplatter = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("BloodSplatter")));
+	WidgetCharacterBloodSplatter->SetOpacity(0);
+
 	WidgetCharacterCrosshair = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("Crosshair")));
 	WidgetCharacterMovementDisplay = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("MovementDisplay")));
 	WidgetCharacterFloatingPanel = Cast<UWidget>(WidgetCharacter->WidgetTree->FindWidget(FName("FloatingPanel")));
@@ -85,6 +92,11 @@ void ANeoStrifeHUD::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	/*float time = GetWorld()->GetTimeSeconds();
 	UE_LOG(LogTemp, Error, TEXT("time %f"), time);*/
+}
+
+void ANeoStrifeHUD::BindBloodSplatterUpdate(float value)
+{
+	WidgetCharacterBloodSplatter->SetOpacity(value);
 }
 
 void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards)
@@ -110,6 +122,24 @@ void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards)
 			WidgetCharacterCardsTexture[i]->SetBrush(brush);
 			OverlayWidget[i]->SetVisibility(ESlateVisibility::Visible);
 		}
+	}
+}
+
+void ANeoStrifeHUD::IDisplayingHealthHUD(int total_health)
+{
+	for (int i = 0; i < WidgetCharacterHealths.Num(); i++)
+	{
+		if (i == total_health)
+		{
+			WidgetCharacterBloodSplatter->SetOpacity(1);
+			WidgetCharacterHealths[i]->SetVisibility(ESlateVisibility::Hidden);
+			TweenBloodSplatter = UDBTweenFloat::DOFloat("BloodSplatter", 1.0f, 1, 0, EaseType::InOutBounce, false);
+			TweenBloodSplatter->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeHUD::BindBloodSplatterUpdate);
+			return;
+		}
+
+		WidgetCharacterHealths[i]->SetVisibility(ESlateVisibility::Visible);
+		
 	}
 }
 

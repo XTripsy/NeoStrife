@@ -36,7 +36,7 @@ ANeoStrifeCharacter::ANeoStrifeCharacter()
 
 	CharacterComponent = CreateDefaultSubobject<UCharacterComponent>(TEXT("CharacterComponent"));
 	CharacterComponent->RegisterComponent();
-	CharacterComponent->SetComponentIncrease(eComponentHealth, 100);
+	CharacterComponent->SetComponentIncrease(eComponentHealth, 3);
 	CharacterComponent->SetComponentIncrease(eComponentStamina, 100);
 
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> material_action_line(TEXT("/Game/PostProcess/PP_ActionLine"));
@@ -92,7 +92,7 @@ void ANeoStrifeCharacter::Tick(float DeltaTime)
 			InterfaceHUD->IFloatingPanel(GetCharacterMovement()->Velocity.Z / 700 * -10, 0,
 				FVector2D(FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700), FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700)));
 			InterfaceHUD->IChangeMovementDisplay(GetCharacterMovement()->Velocity.Z > 0 ? Movement_Jump : Movement_Falling);
-			WallStepDown();
+			//WallStepDown();
 			WallRun();
 			Hook();
 			break;
@@ -180,6 +180,17 @@ void ANeoStrifeCharacter::OnMovementModeChanged(EMovementMode PreviousMovementMo
 		default:
 			break;
 	}
+}
+
+float ANeoStrifeCharacter::TakeDamage(float DamageAmount, FDamageEvent const& DamageEvent, AController* EventInstigator, AActor* DamageCauser)
+{
+	Super::TakeDamage(DamageAmount, DamageEvent, EventInstigator, DamageCauser);
+	CharacterComponent->SetComponentDecrease(eComponentHealth, DamageAmount);
+	TweenCameraPOV = UDBTweenFloat::DOFloat("BindCameraPOV", .1f, FirstPersonCameraComponent->FieldOfView, 85, EaseType::Linear, false);
+	TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
+	TweenCameraPOV->OnComplete.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindBloodSplatterEndCamera);
+	InterfaceHUD->IDisplayingHealthHUD(CharacterComponent->GetComponentCategory(eComponentHealth));
+	return DamageAmount;
 }
 
 #pragma region Wall Run
@@ -928,6 +939,12 @@ void ANeoStrifeCharacter::BindBlendablesUpdate(float value)
 }
 
 #pragma endregion
+
+void ANeoStrifeCharacter::BindBloodSplatterEndCamera(float value)
+{
+	TweenCameraPOV = UDBTweenFloat::DOFloat("BindCameraPOV", .25f, FirstPersonCameraComponent->FieldOfView, 90, EaseType::Linear, false);
+	TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
+}
 
 void ANeoStrifeCharacter::SwapCard(int condition)
 {

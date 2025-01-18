@@ -87,6 +87,7 @@ protected:
 	virtual void Tick(float DeltaTime) override;
 	virtual void Landed(const FHitResult& Hit) override;
 	virtual void OnMovementModeChanged(EMovementMode PreviousMovementMode, uint8 PreviousCustomMode) override;
+	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, class AActor* DamageCauser) override;
 
 private:
 	// function movement
@@ -149,6 +150,9 @@ private:
 	void BindBlendablesUpdate(float value);
 
 	void SwapCard(int condition);
+
+	UFUNCTION()
+	void BindBloodSplatterEndCamera(float value);
 
 private:
 	// function weapon

@@ -25,6 +25,7 @@ class NEOSTRIFE_API IInterfaceHUD
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
 	virtual void IDisplayingCardHUD(std::vector<FCardComponents> cards) {};
+	virtual void IDisplayingHealthHUD(int total_health) {};
 	virtual void IChangeCrosshair(int crosshair_type) {};
 	virtual void IChangeMovementDisplay(int movement_type) {};
 	virtual void IFloatingPanel(float yPos, float angle, FVector2D scale) {};

@@ -13,6 +13,7 @@
 #include "Rendering/SlateRenderTransform.h"
 #include "Interface/InterfaceHUD.h"
 #include "Library/LibraryCard.h"
+#include "DBTweenFloat.h"
 #include "NeoStrifeHUD.generated.h"
 
 UCLASS()
@@ -39,18 +40,29 @@ private:
 	TArray<UWidget*> OverlayWidget;
 	TArray<UOverlay*> WidgetCharacterCards;
 	TArray<UImage*> WidgetCharacterCardsTexture;
-	TArray<UTextBlock*> WidgetCharacterCardsTextDurability;
-	TArray<UTextBlock*> WidgetCharacterCardsTextName;
+	TArray<UImage*> WidgetCharacterHealths;
+	UImage* WidgetCharacterBloodSplatter;
 
 	TArray<UTexture2D*> Crosshairs;
 	TArray<UTexture2D*> Movements;
 
+	TArray<UTextBlock*> WidgetCharacterCardsTextDurability;
+	TArray<UTextBlock*> WidgetCharacterCardsTextName;
+
 	UTextBlock* WidgetCharacterTimer;
+
+private:
+	UDBTweenFloat* TweenBloodSplatter;
+
+	UFUNCTION()
+	void BindBloodSplatterUpdate(float value);
+
 
 public:
 	// interface Hud
 
 	virtual void IDisplayingCardHUD(std::vector<FCardComponents> cards) override;
+	virtual void IDisplayingHealthHUD(int total_health) override;
 	virtual void IChangeCrosshair(int crosshair_type) override;
 	virtual void IChangeMovementDisplay(int movement_type) override;
 	virtual void IFloatingPanel(float yPos, float angle, FVector2D scale) override;
