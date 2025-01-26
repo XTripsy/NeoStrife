@@ -3,23 +3,31 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "Engine/DamageEvents.h"
+#include "TimerManager.h"
+#include <functional>
+#include <vector>
+#include "DrawDebugHelpers.h"
+#include "GameFramework/GameModeBase.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/DamageType.h"
 #include "Logging/LogMacros.h"
 #include "Interface/InterfaceControlled.h"
 #include "Interface/InterfaceCharacter.h"
 #include "Interface/InterfaceHUD.h"
-#include "Engine/World.h"
-#include "DrawDebugHelpers.h"
-#include <functional>
-#include "DBTweenFloat.h"
-#include "DBTweenVector3D.h"
-#include "Library/LibraryFunction.h"
-#include "Library/LibraryCard.h"
+#include "Interface/InterfaceDamage.h"
+#include "Interface/InterfaceGameMode.h"
 #include "Components/SplineComponent.h"
 #include "Components/CharacterComponent.h"
+#include "Library/LibraryFunction.h"
+#include "Library/LibraryCard.h"
+#include "Damage/BaseDamageType.h"
+#include "DBTweenFloat.h"
+#include "DBTweenVector3D.h"
 #include "CableComponent.h"
-#include <vector>
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NeoStrifeCharacter.generated.h"
@@ -43,6 +51,9 @@
 #define Movement_Vaulting 7
 #define Movement_Zipline 8
 #define Movement_Dash 9
+
+#define IncreaseHealth 0
+#define DecreaseHealth 1
 
 class UInputComponent;
 class USkeletalMeshComponent;
@@ -149,7 +160,13 @@ private:
 	UFUNCTION()
 	void BindBlendablesUpdate(float value);
 
+private:
+	// card
+
 	void SwapCard(int condition);
+
+private:
+	// health
 
 	UFUNCTION()
 	void BindBloodSplatterEndCamera(float value);
@@ -165,6 +182,7 @@ private:
 	// variable interface
 
 	IInterfaceHUD* InterfaceHUD;
+	IInterfaceGameMode* InterfaceGameMode;
 
 private:
 	// variable material
@@ -206,13 +224,19 @@ private:
 
 	float fSpeedDash;
 
-private:
-	// variable weapon
+	bool bDoOnceHook;
 
+private:
+	// variable CC
+	bool bIsDisableCard;
+
+	// variable card
 	std::vector<FCardComponents> lOwnCard;
+	FTimerHandle TimerFireRate;
+	bool bIsFiring, bIsCanFiring = true;
 	int8 iLengthCard;
-	
-	// variable weapon hook
+
+	// variable hook
 	FVector vLocationHook, vRightInputHook, vDirectionUpHook, vDirectionForwardHook;
 	bool bIsCanHook;
 	float fDistanceHook;
@@ -224,7 +248,9 @@ public:
 	virtual void ILook(const FInputActionValue& Value) override;
 	virtual void IJump() override;
 	virtual void IAttack() override;
+	virtual void IUnAttack() override;
 	virtual void ISwitch(const FInputActionValue& Value) override;
+	virtual void ICardGacha() override;
 	virtual void ISlide() override;
 	virtual void IDash() override;
 	virtual void IKick() override;

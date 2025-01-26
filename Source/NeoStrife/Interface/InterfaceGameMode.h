@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Interface.h"
+#include "../DataCard.h"
 #include "InterfaceGameMode.generated.h"
 
 // This class does not need to be modified.
@@ -22,4 +23,6 @@ class NEOSTRIFE_API IInterfaceGameMode
 
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
+	virtual UDataCard* IGetCardAbilityLibrary(int index) const = 0;
+	virtual int IGetCardLibraryLength() const = 0;
 };

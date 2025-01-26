@@ -4,6 +4,9 @@
 
 #include "CoreMinimal.h"
 #include "../Components/CharacterComponent.h"
+#include <functional>
+#include "../Interface/InterfaceDamage.h"
+#include "../Damage/BaseDamageType.h"
 #include "LibraryCard.generated.h"
 
 enum eCardCategory
@@ -22,19 +25,14 @@ enum class eCardType : uint8
 	eCardAbilitySpeed  UMETA(DisplayName = "CardAbilitySpeed"),
 	eCardWeaponMele    UMETA(DisplayName = "CardWeaponMele"),
 	eCardWeaponGun     UMETA(DisplayName = "CardWeaponGun"),
-	eCardWeaponHook    UMETA(DisplayName = "CardWeaponHook"),
 	eCardMax           UMETA(DisplayName = "Max")
 };
 
 UENUM(BlueprintType)
-enum class eCardLevel : uint8
+enum class eCardAttackType
 {
-	eCardNone  UMETA(DisplayName = "None"),
-	eCardDudce UMETA(DisplayName = "CardDudce"),
-	eCardBladz UMETA(DisplayName = "CardBladz"),
-	eCardZexx  UMETA(DisplayName = "CardZexx"),
-	eCardAce   UMETA(DisplayName = "CardAce"),
-	eCardMax   UMETA(DisplayName = "Max")
+	eAttackOnce UMETA(DisplayName = "AttackOnce"),
+	eAttackContinues UMETA(DisplayName = "AttackContinues")
 };
 
 USTRUCT(BlueprintType)
@@ -50,10 +48,13 @@ public:
 	eCardType card_type;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	eCardLevel card_level;
+	eCardAttackType card_attack_type;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	UTexture2D* card_card;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TSubclassOf<class UBaseDamageType> card_damage_type;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	int32 card_durability;
@@ -70,8 +71,9 @@ public:
 	FCardComponents()
 		:card_name("nama untuk kartu"),
 		card_type(eCardType::eCardNone),
-		card_level(eCardLevel::eCardNone),
+		card_attack_type(eCardAttackType::eAttackOnce),
 		card_card(nullptr),
+		card_damage_type(nullptr),
 		card_durability(0),
 		card_attack_rate(0),
 		card_damage(0),
@@ -82,6 +84,7 @@ public:
 class NEOSTRIFE_API LibraryCard
 {
 protected:
+	bool LibraryCardCheck(FCardComponents card);
 	void LibraryCardUse(FCardComponents card, UWorld* world);
 
 private:

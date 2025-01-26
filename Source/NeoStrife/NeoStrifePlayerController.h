@@ -47,6 +47,9 @@ protected:
 	UInputAction* SwitchAction;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, meta = (AllowPrivateAccess = "true"))
+	UInputAction* GachaAction;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, meta = (AllowPrivateAccess = "true"))
 	UInputAction* SlideAction;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, meta = (AllowPrivateAccess = "true"))
@@ -71,7 +74,9 @@ private:
 	void Look(const FInputActionValue& Value);
 	void Jump();
 	void Attack();
+	void UnAttack();
 	void Switch(const FInputActionValue& Value);
+	void Gacha();
 	void Slide();
 	void Dash();
 	void Kick();

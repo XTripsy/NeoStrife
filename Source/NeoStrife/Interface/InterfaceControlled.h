@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Interface.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "InterfaceControlled.generated.h"
 
 struct FInputActionValue;
@@ -28,7 +29,9 @@ public:
 	virtual void ILook(const FInputActionValue& Value) {};
 	virtual void IJump() {};
 	virtual void IAttack() {};
+	virtual void IUnAttack() {};
 	virtual void ISwitch(const FInputActionValue& Value) {};
+	virtual void ICardGacha() {};
 	virtual void ISlide() {};
 	virtual void IDash() {};
 	virtual void IKick() {};

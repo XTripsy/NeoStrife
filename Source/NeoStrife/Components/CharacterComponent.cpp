@@ -18,7 +18,7 @@ void UCharacterComponent::SetComponentIncrease(eComponentCategory component, flo
 	}
 }
 
-void UCharacterComponent::SetComponentDecrease(eComponentCategory component, float value)
+void UCharacterComponent::SetComponentDecrease(eComponentCategory component, float value, eDamageCrowdControl damageCC, float abilityTime)
 {
 	switch (component)
 	{
@@ -27,6 +27,34 @@ void UCharacterComponent::SetComponentDecrease(eComponentCategory component, flo
 			break;
 		case eComponentStamina:
 			fComponentStamina -= value;
+			break;
+		default:
+			break;
+	}
+
+	switch (damageCC)
+	{
+		case eNoneCC:
+			UE_LOG(LogTemp, Error, TEXT("NONE"));
+			break;
+		case eSlowCC:
+			UE_LOG(LogTemp, Error, TEXT("SLOW"));
+			GetWorld()->GetTimerManager().SetTimer(TimerLoopSlowCC, [this]() {DisableSlow();}, .01f, true);
+			GetWorld()->GetTimerManager().SetTimer(TimerSlowCC, [this]() {EnableSlow();}, abilityTime, false);
+			break;
+		case eStuntCC:
+			UE_LOG(LogTemp, Error, TEXT("STUNT"));
+			GetWorld()->GetTimerManager().SetTimer(TimerLoopStuntCC, [this]() {DisableStunt();}, .01f, true);
+			GetWorld()->GetTimerManager().SetTimer(TimerStuntCC, [this]() {EnableStunt();}, abilityTime, false);
+			break;
+		case eDisableCardCC:
+			UE_LOG(LogTemp, Error, TEXT("DISABLE CARD"));
+			DisableCard();
+			GetWorld()->GetTimerManager().SetTimer(TimerDisableCardCC, [this]() {EnableCard();}, abilityTime, false);
+			DisableCard();
+			break;
+		case eMaxCC:
+			UE_LOG(LogTemp, Error, TEXT("NONE"));
 			break;
 		default:
 			break;
@@ -50,3 +78,20 @@ float UCharacterComponent::GetComponentCategory(eComponentCategory component)
 
 }
 
+void UCharacterComponent::SetSlowFunction(std::function<void()> functionDisable, std::function<void()> functionEnable)
+{
+	EnableSlow = functionEnable;
+	DisableSlow = functionDisable;
+}
+
+void UCharacterComponent::SetStuntFunction(std::function<void()> functionDisable, std::function<void()> functionEnable)
+{
+	EnableStunt = functionEnable;
+	DisableStunt = functionDisable;
+}
+
+void UCharacterComponent::SetCardFunction(std::function<void()> functionDisable, std::function<void()> functionEnable)
+{
+	EnableCard = functionEnable;
+	DisableCard = functionDisable;
+}

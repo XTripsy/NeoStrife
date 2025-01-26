@@ -13,7 +13,10 @@
 #include "Rendering/SlateRenderTransform.h"
 #include "Interface/InterfaceHUD.h"
 #include "Library/LibraryCard.h"
+#include "Library/LibraryFunction.h"
+#include "Curves/CurveFloat.h"
 #include "DBTweenFloat.h"
+#include "DBTweenWidget.h"
 #include "NeoStrifeHUD.generated.h"
 
 UCLASS()
@@ -31,40 +34,80 @@ protected:
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Widget")
 	UClass* WidgetClass = nullptr;
+	UClass* WidgetBlipClass = nullptr;
 
 	UPROPERTY()
 	UUserWidget* WidgetCharacter;
+
+	UPROPERTY()
+	UUserWidget* WidgetBlip;
+
 	UWidget* WidgetCharacterFloatingPanel;
+	UCanvasPanel* WidgetCharacterRadarPanel;
+	UWidget* WidgetCharacterCrosshairLine;
+	UWidget* WidgetCharacterDisable;
+	UWidget* WidgetCharacterInformation;
 	UImage* WidgetCharacterCrosshair;
+	UImage* WidgetCharacterProfile;
 	UImage* WidgetCharacterMovementDisplay;
-	TArray<UWidget*> OverlayWidget;
-	TArray<UOverlay*> WidgetCharacterCards;
 	TArray<UImage*> WidgetCharacterCardsTexture;
-	TArray<UImage*> WidgetCharacterHealths;
-	UImage* WidgetCharacterBloodSplatter;
+	TArray<UWidget*> WidgetCharacterHealths;
+	TArray<UImage*> WidgetCharacterBloodSplatter;
+	UTextBlock* WidgetCharacterCardsTextDurability;
 
 	TArray<UTexture2D*> Crosshairs;
 	TArray<UTexture2D*> Movements;
 
-	TArray<UTextBlock*> WidgetCharacterCardsTextDurability;
-	TArray<UTextBlock*> WidgetCharacterCardsTextName;
-
 	UTextBlock* WidgetCharacterTimer;
 
 private:
+	FWidgetTransform ProfileTrasform;
 	UDBTweenFloat* TweenBloodSplatter;
+	UDBTweenFloat* TweenProfileTrasform;
+	UDBTweenWidget* TweenCrosshairLine;
+	UDBTweenWidget* TweenHealth_1;
+	UDBTweenWidget* TweenHealth_2;
+	UDBTweenWidget* TweenHealth_3;
+	UDBTweenWidget* TweenHealth_4;
+	UDBTweenWidget* TweenHealth_5;
+	UDBTweenWidget* TweenProfileDamaged;
+	UDBTweenWidget* TweenCardAttacking;
+	UDBTweenWidget* TweenCardTextAttacking;
+	UDBTweenWidget* TweenCardDisable;
+
+	UCurveFloat* CurveTweenCardAttacking;
+	UCurveFloat* CurveTweenHealthShow;
+	UCurveFloat* CurveTweenHealthHide;
 
 	UFUNCTION()
 	void BindBloodSplatterUpdate(float value);
+
+	UFUNCTION()
+	void BindProfileTrasformUpdate(float value);
+
+private:
+	TArray<AActor*> AEnemy;
+	TArray<UUserWidget*> WidgetEnemy;
+
+	float RadarRadius = 2050.0f;
+
+	void Radar();
+	FVector2D CalculateEnemyPosition(AActor* actor);
+
+private:
+	void HealthDecrease(int total);
+	void HealthIncrease(int total);
 
 
 public:
 	// interface Hud
 
 	virtual void IDisplayingCardHUD(std::vector<FCardComponents> cards) override;
-	virtual void IDisplayingHealthHUD(int total_health) override;
-	virtual void IChangeCrosshair(int crosshair_type) override;
-	virtual void IChangeMovementDisplay(int movement_type) override;
-	virtual void IFloatingPanel(float yPos, float angle, FVector2D scale) override;
+	virtual void IDisplayingHealthHUD(int total_health, int type) override;
+	virtual void IDisplayDisableCardHUD(bool value) override;
+	virtual void IDisplayInformationHUD(bool value) override;
+	virtual void IChangeCrosshairHUD(int crosshair_type) override;
+	virtual void IChangeMovementDisplayHUD(int movement_type) override;
+	virtual void IFloatingPanelHUD(float yPos, float angle, FVector2D scale) override;
 	
 };

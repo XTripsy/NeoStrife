@@ -12,38 +12,30 @@ ANeoStrifePlayerController::ANeoStrifePlayerController()
 {
 	/* Find Object */
 	static ConstructorHelpers::FObjectFinder<UInputMappingContext>mapping_context(TEXT("/Game/Input/IMC_Controller"));
-	InputMappingContext = mapping_context.Object;
-
 	static ConstructorHelpers::FObjectFinder<UInputAction> jump_action(TEXT("/Game/Input/Actions/IA_Jump"));
-	JumpAction = jump_action.Object;
-
 	static ConstructorHelpers::FObjectFinder<UInputAction> move_action(TEXT("/Game/Input/Actions/IA_Move"));
-	MoveAction = move_action.Object;
-
 	static ConstructorHelpers::FObjectFinder<UInputAction> look_action(TEXT("/Game/Input/Actions/IA_Look"));
-	LookAction = look_action.Object;
-
 	static ConstructorHelpers::FObjectFinder<UInputAction> attack_action(TEXT("/Game/Input/Actions/IA_Attack"));
-	AttackAction = attack_action.Object;
-
 	static ConstructorHelpers::FObjectFinder<UInputAction> switch_action(TEXT("/Game/Input/Actions/IA_Switch"));
-	SwitchAction = switch_action.Object;
-
+	static ConstructorHelpers::FObjectFinder<UInputAction> gacha_action(TEXT("/Game/Input/Actions/IA_CardGacha"));
 	static ConstructorHelpers::FObjectFinder<UInputAction> slide_action(TEXT("/Game/Input/Actions/IA_Slide"));
-	SlideAction = slide_action.Object;
-
 	static ConstructorHelpers::FObjectFinder<UInputAction> dash_action(TEXT("/Game/Input/Actions/IA_Dash"));
-	DashAction = dash_action.Object;
-
 	static ConstructorHelpers::FObjectFinder<UInputAction> kick_action(TEXT("/Game/Input/Actions/IA_Kick"));
-	KickAction = kick_action.Object;
-
 	static ConstructorHelpers::FObjectFinder<UInputAction> throw_action(TEXT("/Game/Input/Actions/IA_Throw"));
-	ThrowAction = throw_action.Object;
-
 	static ConstructorHelpers::FObjectFinder<UInputAction> hook_action(TEXT("/Game/Input/Actions/IA_Hook"));
-	HookAction = hook_action.Object;
 
+	InputMappingContext = mapping_context.Object;
+	JumpAction = jump_action.Object;
+	MoveAction = move_action.Object;
+	LookAction = look_action.Object;
+	AttackAction = attack_action.Object;
+	SwitchAction = switch_action.Object;
+	GachaAction = gacha_action.Object;
+	SlideAction = slide_action.Object;
+	DashAction = dash_action.Object;
+	KickAction = kick_action.Object;
+	ThrowAction = throw_action.Object;
+	HookAction = hook_action.Object;
 	/* End Find Object */
 }
 
@@ -57,7 +49,9 @@ void ANeoStrifePlayerController::SetupInputComponent()
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &ANeoStrifePlayerController::Look);
 		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Jump);
 		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Triggered, this, &ANeoStrifePlayerController::Attack);
+		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Completed, this, &ANeoStrifePlayerController::UnAttack);
 		EnhancedInputComponent->BindAction(SwitchAction, ETriggerEvent::Triggered, this, &ANeoStrifePlayerController::Switch);
+		EnhancedInputComponent->BindAction(GachaAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Gacha);
 		EnhancedInputComponent->BindAction(SlideAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Slide);
 		EnhancedInputComponent->BindAction(DashAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Dash);
 		EnhancedInputComponent->BindAction(KickAction, ETriggerEvent::Triggered, this, &ANeoStrifePlayerController::Kick);
@@ -104,11 +98,21 @@ void ANeoStrifePlayerController::Attack()
 	InterfaceContorlled->IAttack();
 }
 
+void ANeoStrifePlayerController::UnAttack()
+{
+	InterfaceContorlled->IUnAttack();
+}
+
 void ANeoStrifePlayerController::Switch(const FInputActionValue& Value)
 {
 	float fSwitch = Value.Get<float>();
 
 	InterfaceContorlled->ISwitch(fSwitch);
+}
+
+void ANeoStrifePlayerController::Gacha()
+{
+	InterfaceContorlled->ICardGacha();
 }
 
 void ANeoStrifePlayerController::Slide()

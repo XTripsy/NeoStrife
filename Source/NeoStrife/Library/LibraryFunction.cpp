@@ -1,7 +1,10 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "../Library/LibraryFunction.h"
+#include "Camera/CameraShake.h"
+#include "Camera/PlayerCameraManager.h"
+#include "../Camera/CameraShakeAttack.h"
+#include "../Camera/CameraShakeDamaged.h"
 
 void LibraryFunction::LibraryCapsuleTraceByChannel(UWorld* World, FVector Start, FVector End, float Radius, float HalfHeight,
 	ECollisionChannel TraceChannel, const AActor* ignore, bool isDebug, std::function<void(FHitResult)> onHit, std::function<void()> unHit)
@@ -32,7 +35,7 @@ void LibraryFunction::LibraryCapsuleTraceByChannel(UWorld* World, FVector Start,
 	FColor TraceColor = bHit ? FColor::Green : FColor::Red;
 	DrawDebugCapsule(
 		World,
-		End,//(Start + End) / 2,
+		End,
 		HalfHeight,
 		Radius,
 		FQuat::Identity,
@@ -79,6 +82,45 @@ void LibraryFunction::LibrarySphereTraceByChannel(UWorld* World, FVector Start, 
 		1.5f
 	);
 }
+
+void LibraryFunction::LibraryMultiSphereTraceByChannel(UWorld* World, FVector Start, FVector End, float Radius,
+	ECollisionChannel TraceChannel, const AActor* ignore, bool isDebug, std::function<void(TArray<FHitResult>&)> onHit, std::function<void()> unHit)
+{
+	TArray<FHitResult> HitResults;
+	FCollisionQueryParams query_params;
+	query_params.bTraceComplex = true;
+	query_params.AddIgnoredActor(ignore);
+
+	bool bHit = World->SweepMultiByChannel(
+		HitResults,
+		Start,
+		End,
+		FQuat::Identity,
+		TraceChannel,
+		FCollisionShape::MakeSphere(Radius),
+		query_params
+	);
+
+	if (bHit)
+		onHit(HitResults);
+	else
+		unHit();
+
+	if (!isDebug)
+		return;
+
+	FColor TraceColor = bHit ? FColor::Green : FColor::Red;
+	DrawDebugSphere(
+		World,
+		(Start + End) / 2,
+		Radius,
+		12,
+		TraceColor,
+		false,
+		1.5f
+	);
+}
+
 
 void LibraryFunction::LibraryLineTraceByChannel(UWorld* World, FVector Start, FVector End, 
 	ECollisionChannel TraceChannel, const AActor* ignore, bool isDebug, std::function<void(FHitResult)> onHit, std::function<void()> unHit)
@@ -152,5 +194,21 @@ void LibraryFunction::LibraryBoxTraceByChannel(UWorld* World, FVector Start, FVe
 		false,
 		1.5f
 	);
+}
+
+void LibraryFunction::LibraryCameraShake(APlayerCameraManager* camera_manager, int shake_type)
+{
+	switch (shake_type)
+	{
+		case 0:
+			camera_manager->StartCameraShake(UCameraShakeAttack::StaticClass(), 1, ECameraShakePlaySpace::CameraLocal, FRotator::ZeroRotator);
+			break;
+		case 1:
+			camera_manager->StartCameraShake(UCameraShakeDamaged::StaticClass(), 1, ECameraShakePlaySpace::CameraLocal, FRotator::ZeroRotator);
+			break;
+		default:
+			break;
+	}
+
 }
 
