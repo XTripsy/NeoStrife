@@ -10,6 +10,7 @@
 #include "Components/TextBlock.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/CanvasPanel.h"
+#include "Components/ProgressBar.h"
 #include "Rendering/SlateRenderTransform.h"
 #include "Interface/InterfaceHUD.h"
 #include "Library/LibraryCard.h"
@@ -46,7 +47,6 @@ private:
 	UCanvasPanel* WidgetCharacterRadarPanel;
 	UWidget* WidgetCharacterCrosshairLine;
 	UWidget* WidgetCharacterDisable;
-	UWidget* WidgetCharacterInformation;
 	UImage* WidgetCharacterCrosshair;
 	UImage* WidgetCharacterProfile;
 	UImage* WidgetCharacterMovementDisplay;
@@ -54,6 +54,7 @@ private:
 	TArray<UWidget*> WidgetCharacterHealths;
 	TArray<UImage*> WidgetCharacterBloodSplatter;
 	UTextBlock* WidgetCharacterCardsTextDurability;
+	UProgressBar* WidgetCharacterStamina;
 
 	TArray<UTexture2D*> Crosshairs;
 	TArray<UTexture2D*> Movements;
@@ -68,8 +69,9 @@ private:
 	UDBTweenWidget* TweenHealth_1;
 	UDBTweenWidget* TweenHealth_2;
 	UDBTweenWidget* TweenHealth_3;
-	UDBTweenWidget* TweenHealth_4;
-	UDBTweenWidget* TweenHealth_5;
+	/*UDBTweenWidget* TweenHealth_4;
+	UDBTweenWidget* TweenHealth_5;*/
+	UDBTweenWidget* TweenStamina;
 	UDBTweenWidget* TweenProfileDamaged;
 	UDBTweenWidget* TweenCardAttacking;
 	UDBTweenWidget* TweenCardTextAttacking;
@@ -86,6 +88,7 @@ private:
 	void BindProfileTrasformUpdate(float value);
 
 private:
+	FTimerHandle RadarTimer;
 	TArray<AActor*> AEnemy;
 	TArray<UUserWidget*> WidgetEnemy;
 
@@ -104,8 +107,8 @@ public:
 
 	virtual void IDisplayingCardHUD(std::vector<FCardComponents> cards) override;
 	virtual void IDisplayingHealthHUD(int total_health, int type) override;
+	virtual void IDisplayingStaminaHUD(float value) override;
 	virtual void IDisplayDisableCardHUD(bool value) override;
-	virtual void IDisplayInformationHUD(bool value) override;
 	virtual void IChangeCrosshairHUD(int crosshair_type) override;
 	virtual void IChangeMovementDisplayHUD(int movement_type) override;
 	virtual void IFloatingPanelHUD(float yPos, float angle, FVector2D scale) override;

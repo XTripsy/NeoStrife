@@ -38,7 +38,7 @@ ANeoStrifeCharacter::ANeoStrifeCharacter()
 	CharacterComponent = CreateDefaultSubobject<UCharacterComponent>(TEXT("CharacterComponent"));
 	CharacterComponent->RegisterComponent();
 	CharacterComponent->SetComponentIncrease(eComponentHealth, 3);
-	CharacterComponent->SetComponentIncrease(eComponentStamina, 100);
+	CharacterComponent->SetComponentIncrease(eComponentStamina, 3);
 
 	CharacterComponent->SetSlowFunction
 	(
@@ -406,12 +406,10 @@ void ANeoStrifeCharacter::SlideCondition()
 	LibraryFunction::LibraryLineTraceByChannel(GetWorld(), start, end, ECC_Visibility, this, false,
 		[this](FHitResult hit)
 		{
-			InterfaceHUD->IDisplayInformationHUD(false);
 			bIsCanJumpSliding = false;
 		},
 		[this]()
 		{
-			InterfaceHUD->IDisplayInformationHUD(true);
 			bIsCanJumpSliding = true;
 		}
 	);
@@ -606,8 +604,7 @@ void ANeoStrifeCharacter::BindSlideVelocityUpdate(float value)
 		{
 			if (!bIsSliding) return;
 			SlideEnd();
-			eCurrentMovementMode = eMovementMode::eWalk;//eFalling;
-			UE_LOG(LogTemp, Warning, TEXT("fall"));
+			eCurrentMovementMode = eMovementMode::eWalk;
 		}
 	);
 }
@@ -729,7 +726,6 @@ void ANeoStrifeCharacter::OnZiplineProcess(FHitResult hit)
 	{
 		eCurrentMovementMode = eMovementMode::eZipline;
 		GetCharacterMovement()->Velocity = FMath::VInterpTo(GetCharacterMovement()->Velocity, spline_direction * fSpeedZipline * iDirectionZipline, GetWorld()->GetDeltaSeconds(), 1000.0f);
-		UE_LOG(LogTemp, Error, TEXT("velocity %f"), GetCharacterMovement()->Velocity.Size());
 	}
 }
 
@@ -1059,7 +1055,6 @@ void ANeoStrifeCharacter::IJump()
 				bIsCanStandSlide = true;
 				bIsCanForwardSlide = true;
 				bIsReverseSlide = false;
-				InterfaceHUD->IDisplayInformationHUD(false);
 				GetCharacterMovement()->Velocity = FVector::Zero();
 				LaunchCharacter(GetActorUpVector() * 700 + GetActorForwardVector() * 900, true, true);
 			}
@@ -1075,8 +1070,31 @@ void ANeoStrifeCharacter::IJump()
 
 void ANeoStrifeCharacter::IAttack()
 {
-	if (lOwnCard.empty() || bIsDisableCard)
+	if (bIsDisableCard) return;
+
+	if (lOwnCard.empty())
+	{
+		if (bIsFiring)
+		{
+			if (!GetWorld()->GetTimerManager().IsTimerActive(TimerFireRate))
+				GetWorld()->GetTimerManager().SetTimer(TimerFireRate, [this]()
+					{
+						bIsFiring = false;
+					},
+					fPunchRate, false
+			);
+
+			return;
+		}
+
+		if (!bIsCanFiring) return;
+
+		UE_LOG(LogTemp, Error, TEXT("Punch"));
+		bIsFiring = true;
+		bIsCanFiring = false;
+		LibraryCard::LibraryPunchAttack(GetWorld());
 		return;
+	}
 
 	if (bIsFiring)
 	{
@@ -1085,7 +1103,10 @@ void ANeoStrifeCharacter::IAttack()
 				{
 					bIsFiring = false; 
 					bIsCanFiring = lOwnCard[0].card_attack_type == eCardAttackType::eAttackContinues ? true : false;
-				}, lOwnCard[0].card_attack_rate, false);
+				}, 
+				lOwnCard[0].card_attack_rate, false
+		);
+
 		return;
 	}
 
@@ -1110,8 +1131,11 @@ void ANeoStrifeCharacter::IAttack()
 
 void ANeoStrifeCharacter::IUnAttack()
 {
-	if (lOwnCard.empty() || bIsDisableCard)
+	if (lOwnCard.empty())
+	{
+		bIsCanFiring = true;
 		return;
+	}
 
 	if (lOwnCard[0].card_attack_type == eCardAttackType::eAttackOnce)
 		bIsCanFiring = true;
@@ -1130,7 +1154,6 @@ void ANeoStrifeCharacter::ISwitch(const FInputActionValue& Value)
 
 void ANeoStrifeCharacter::ICardGacha()
 {
-	UE_LOG(LogTemp, Error, TEXT("Gacha"));
 	if (lOwnCard.empty() || !LibraryCard::LibraryCardCheck(lOwnCard[0])) return;
 	UDataCard* card = InterfaceGameMode->IGetCardAbilityLibrary(FMath::RandRange(0, InterfaceGameMode->IGetCardLibraryLength()-1));
 	lOwnCard[0] = card->CardComponents;
@@ -1139,7 +1162,7 @@ void ANeoStrifeCharacter::ICardGacha()
 
 void ANeoStrifeCharacter::ISlide()
 {
-	if (eCurrentMovementMode == eMovementMode::eSlide)
+	if (eCurrentMovementMode == eMovementMode::eSlide || CharacterComponent->GetComponentCategory(eComponentStamina) < 1)
 		return;
 
 	FVector start = GetActorLocation();
@@ -1150,20 +1173,58 @@ void ANeoStrifeCharacter::ISlide()
 		[this]()
 		{
 			Slide();
+			CharacterComponent->SetComponentDecrease(eComponentStamina, 1, eNoneCC, 0);
+			InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
+			if (GetWorld()->GetTimerManager().IsTimerActive(TimerIncreaseStamina))
+				GetWorld()->GetTimerManager().ClearTimer(TimerIncreaseStamina);
+				
+			GetWorld()->GetTimerManager().SetTimer(TimerIncreaseStamina, [this]()
+				{
+					if (CharacterComponent->GetComponentCategory(eComponentStamina) >= 3)
+					{
+						GetWorld()->GetTimerManager().ClearTimer(TimerIncreaseStamina);
+						CharacterComponent->SetComponentDecrease(eComponentStamina, CharacterComponent->GetComponentCategory(eComponentStamina), eNoneCC, 0);
+						CharacterComponent->SetComponentIncrease(eComponentStamina, 3);
+						return;
+					}
+
+					CharacterComponent->SetComponentIncrease(eComponentStamina, .2f);
+					InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
+				}, 1.0f, true, 2);
 		}
 	);
 }
 
 void ANeoStrifeCharacter::IDash()
 {
-	if (GetCharacterMovement()->Velocity.Length() < 500 || eCurrentMovementMode != eMovementMode::eWalk || GetCharacterMovement()->Velocity.Length() > 800)
+	if (GetCharacterMovement()->Velocity.Length() < 500 || eCurrentMovementMode != eMovementMode::eWalk || 
+		GetCharacterMovement()->Velocity.Length() > 800 || CharacterComponent->GetComponentCategory(eComponentStamina) < 1)
 		return;
 
 	PPBlendables->Array[0].Weight = 1;
 	eCurrentMovementMode = eMovementMode::eDash;
+	CharacterComponent->SetComponentDecrease(eComponentStamina, 1, eNoneCC, 0);
+	InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
 	TweenDashVelocity = UDBTweenFloat::DOFloat("BindDashVelocity", .2f, 0, 1, EaseType::OutCubic, false);
 	TweenDashVelocity->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindDash);
 	TweenDashVelocity->OnComplete.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindEndDash);
+
+	if (GetWorld()->GetTimerManager().IsTimerActive(TimerIncreaseStamina))
+		GetWorld()->GetTimerManager().ClearTimer(TimerIncreaseStamina);
+
+	GetWorld()->GetTimerManager().SetTimer(TimerIncreaseStamina, [this]()
+		{
+			if (CharacterComponent->GetComponentCategory(eComponentStamina) >= 3)
+			{
+				GetWorld()->GetTimerManager().ClearTimer(TimerIncreaseStamina);
+				CharacterComponent->SetComponentDecrease(eComponentStamina, CharacterComponent->GetComponentCategory(eComponentStamina), eNoneCC, 0);
+				CharacterComponent->SetComponentIncrease(eComponentStamina, 3);
+				return;
+			}
+
+			CharacterComponent->SetComponentIncrease(eComponentStamina, .2f);
+			InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
+		}, 1.0f, true, 2);
 }
 
 void ANeoStrifeCharacter::IKick()

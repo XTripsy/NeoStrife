@@ -27,7 +27,7 @@ public:
 	virtual void IDisplayingCardHUD(std::vector<FCardComponents> cards) {};
 	virtual void IDisplayingHealthHUD(int total_health, int type) {};
 	virtual void IDisplayDisableCardHUD(bool value) {};
-	virtual void IDisplayInformationHUD(bool value) {};
+	virtual void IDisplayingStaminaHUD(float value) {};
 	virtual void IChangeCrosshairHUD(int crosshair_type) {};
 	virtual void IChangeMovementDisplayHUD(int movement_type) {};
 	virtual void IFloatingPanelHUD(float yPos, float angle, FVector2D scale) {};

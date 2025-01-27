@@ -3,8 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "../Components/CharacterComponent.h"
 #include <functional>
+#include "../Components/CharacterComponent.h"
 #include "../Interface/InterfaceDamage.h"
 #include "../Damage/BaseDamageType.h"
 #include "LibraryCard.generated.h"
@@ -86,6 +86,7 @@ class NEOSTRIFE_API LibraryCard
 protected:
 	bool LibraryCardCheck(FCardComponents card);
 	void LibraryCardUse(FCardComponents card, UWorld* world);
+	void LibraryPunchAttack(UWorld* world);
 
 private:
 	void CardAbilityUse(FCardComponents card, eCardCategory category, UWorld* world);

@@ -80,7 +80,7 @@ void ANeoStrifeHUD::BeginPlay()
 	WidgetCharacterMovementDisplay = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("MovementDisplay")));
 	WidgetCharacterCardsTextDurability = Cast<UTextBlock>(WidgetCharacter->WidgetTree->FindWidget(FName("CardDurabilityText")));
 	WidgetCharacterDisable = Cast<UWidget>(WidgetCharacter->WidgetTree->FindWidget(FName("AttackDisable")));
-	WidgetCharacterInformation = Cast<UWidget>(WidgetCharacter->WidgetTree->FindWidget(FName("Information")));
+	WidgetCharacterStamina = Cast<UProgressBar>(WidgetCharacter->WidgetTree->FindWidget(FName("Stamina")));
 
 	for (size_t i = 0; i < 5; i++)
 	{
@@ -92,12 +92,14 @@ void ANeoStrifeHUD::BeginPlay()
 		WidgetBlip = CreateWidget<UUserWidget>(GetWorld(), WidgetBlipClass);
 		WidgetEnemy.Add(WidgetBlip);
 	}
+
+	GetWorld()->GetTimerManager().SetTimer(RadarTimer, this, &ANeoStrifeHUD::Radar, .05f, true);
+
 }
 
 void ANeoStrifeHUD::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	Radar();
 	/*float time = GetWorld()->GetTimeSeconds();
 	UE_LOG(LogTemp, Error, TEXT("time %f"), time);*/
 }
@@ -137,36 +139,11 @@ void ANeoStrifeHUD::Radar()
 
 	if (AEnemy.IsEmpty()) return;
 
-	try
-	{
-		for (int i = 0; i < AEnemy.Num(); i++)
-		{
-			if (!AEnemy[i]) return;
-
-			if (i > WidgetEnemy.Num() - 1)
-			{
-				WidgetBlip = CreateWidget<UUserWidget>(GetWorld(), WidgetBlipClass);
-				WidgetEnemy.Add(WidgetBlip);
-			}
-
-			if (WidgetEnemy[i] && WidgetCharacterRadarPanel)
-			{
-				blip_trasform.Translation = CalculateEnemyPosition(AEnemy[i]);
-				blip_trasform.Scale = FVector2D::One();
-				WidgetEnemy[i]->SetRenderTransform(blip_trasform);
-				WidgetCharacterRadarPanel->AddChildToCanvas(WidgetEnemy[i]);
-			}
-		}
-	}
-	catch (const std::exception&)
-	{
-
-	}
-	/*for (int i = 0; i < AEnemy.Num(); i++)
+	for (int i = 0; i < AEnemy.Num(); i++)
 	{
 		if (!AEnemy[i]) return;
 
-		if (i > WidgetEnemy.Num() - 1)
+		if (i > WidgetEnemy.Num())
 		{
 			WidgetBlip = CreateWidget<UUserWidget>(GetWorld(), WidgetBlipClass);
 			WidgetEnemy.Add(WidgetBlip);
@@ -177,9 +154,9 @@ void ANeoStrifeHUD::Radar()
 			blip_trasform.Translation = CalculateEnemyPosition(AEnemy[i]);
 			blip_trasform.Scale = FVector2D::One();
 			WidgetEnemy[i]->SetRenderTransform(blip_trasform);
-			WidgetCharacterRadarPanel->AddChildToCanvas(WidgetEnemy[i]);
+			//if (!WidgetEnemy[i]->IsInViewport()) WidgetCharacterRadarPanel->AddChildToCanvas(WidgetEnemy[i]);
 		}
-	}*/
+	}
 }
 
 FVector2D ANeoStrifeHUD::CalculateEnemyPosition(AActor* actor)
@@ -330,16 +307,22 @@ void ANeoStrifeHUD::IDisplayingHealthHUD(int total_health, int type)
 	}
 }
 
+void ANeoStrifeHUD::IDisplayingStaminaHUD(float value)
+{
+	WidgetCharacterStamina->SetPercent(value);
+
+	if (value < .99f && WidgetCharacterStamina->RenderTransform.Scale == FVector2D::Zero())
+		TweenStamina = UDBTweenWidget::DOLocalScaleByCurve("Stamina", .15f, WidgetCharacterStamina, FVector2D(1, 1), CurveTweenHealthShow, false);
+
+	if (value >= .99f && WidgetCharacterStamina->RenderTransform.Scale == FVector2D::One())
+		TweenStamina = UDBTweenWidget::DOLocalScaleByCurve("Stamina", .15f, WidgetCharacterStamina, FVector2D(0, 0), CurveTweenHealthHide, false);
+}
+
 void ANeoStrifeHUD::IDisplayDisableCardHUD(bool value)
 {
 	FVector2D scale = value ? FVector2D(1, 1) : FVector2D(0, 0);
 	UCurveFloat* line = value ? CurveTweenHealthShow : CurveTweenHealthHide;
 	TweenCardDisable = UDBTweenWidget::DOLocalScaleByCurve("CardAttacking", .15f, WidgetCharacterDisable, scale, line, false);
-}
-
-void ANeoStrifeHUD::IDisplayInformationHUD(bool value)
-{
-	//WidgetCharacterInformation->SetVisibility(value ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
 }
 
 void ANeoStrifeHUD::IChangeCrosshairHUD(int crosshair_type)

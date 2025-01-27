@@ -227,8 +227,14 @@ private:
 	bool bDoOnceHook;
 
 private:
+	// variable stamina
+	FTimerHandle TimerIncreaseStamina;
+
 	// variable CC
 	bool bIsDisableCard;
+
+	// variable punch
+	float fPunchRate = .8f;
 
 	// variable card
 	std::vector<FCardComponents> lOwnCard;

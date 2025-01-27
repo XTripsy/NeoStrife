@@ -51,6 +51,22 @@ void LibraryCard::LibraryCardUse(FCardComponents card, UWorld* world)
 	}
 }
 
+void LibraryCard::LibraryPunchAttack(UWorld* world)
+{
+	AActor* pawn = UGameplayStatics::GetPlayerPawn(world, 0);
+	FVector start = pawn->GetActorLocation();
+	FVector end = pawn->GetActorForwardVector() * 50 + start;
+	float radius = 40;
+
+	LibraryFunction::LibraryCapsuleTraceByChannel(world, start, end, radius, 80, ECollisionChannel::ECC_Visibility, pawn, true,
+		[&](FHitResult hit)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Punch"));
+		},
+		[this]() { }
+	);
+}
+
 void LibraryCard::CardAbilityUse(FCardComponents card, eCardCategory category, UWorld* world)
 {
 	AActor* pawn = UGameplayStatics::GetPlayerPawn(world, 0);
@@ -59,9 +75,6 @@ void LibraryCard::CardAbilityUse(FCardComponents card, eCardCategory category, U
 
 	FVector start = camera->GetComponentLocation();
 	FVector end = camera->GetForwardVector() * card.card_range + start;
-
-	UE_LOG(LogTemp, Error, TEXT("start %s"), *start.ToString());
-	UE_LOG(LogTemp, Error, TEXT("end %s"), *end.ToString());
 
 	switch (category)
 	{
@@ -74,13 +87,9 @@ void LibraryCard::CardAbilityUse(FCardComponents card, eCardCategory category, U
 			LibraryFunction::LibraryLineTraceByChannel(world, start, end, ECollisionChannel::ECC_Visibility, pawn, true,
 				[&](FHitResult hit)
 				{
-					UE_LOG(LogTemp, Error, TEXT("TAII"));
 					UGameplayStatics::ApplyDamage(hit.GetActor(), card.card_damage, nullptr, pawn, card.card_damage_type);
 				},
-				[this]()
-				{
-
-				}
+				[this]() { }
 			);
 			break;
 		default:
