@@ -37,6 +37,8 @@ ANeoStrifeCharacter::ANeoStrifeCharacter()
 
 	CharacterComponent = CreateDefaultSubobject<UCharacterComponent>(TEXT("CharacterComponent"));
 	CharacterComponent->RegisterComponent();
+	CharacterComponent->fMaxHealth = 3;
+	CharacterComponent->fMaxStamina = 3;
 	CharacterComponent->SetComponentIncrease(eComponentHealth, 3);
 	CharacterComponent->SetComponentIncrease(eComponentStamina, 3);
 
@@ -395,6 +397,7 @@ void ANeoStrifeCharacter::SlideCondition()
 				bIsCanStandSlide = true;
 				bIsCanForwardSlide = true;
 				bIsReverseSlide = false;
+				UE_LOG(LogTemp, Error, TEXT("Stop"));
 			}
 		},
 		[this]() { }
@@ -528,10 +531,7 @@ void ANeoStrifeCharacter::BindSlideOnce(float value)
 					if (deg < 90)
 						SlideCantStand();
 				},
-				[this]()
-				{
-
-				}
+				[this]() { }
 			);
 
 			if (deg < 90)
@@ -567,6 +567,7 @@ void ANeoStrifeCharacter::BindSlideEndOnce(float value)
 	bIsCanStandSlide = true;
 	bIsCanForwardSlide = true;
 	bIsReverseSlide = false;
+	bIsSliding = false;
 	eCurrentMovementMode = eMovementMode::eWalk;
 }
 
@@ -604,7 +605,7 @@ void ANeoStrifeCharacter::BindSlideVelocityUpdate(float value)
 		{
 			if (!bIsSliding) return;
 			SlideEnd();
-			eCurrentMovementMode = eMovementMode::eWalk;
+			BindSlideEndOnce(0);
 		}
 	);
 }
@@ -648,8 +649,8 @@ void ANeoStrifeCharacter::BindEndDash(float value)
 void ANeoStrifeCharacter::Zipline()
 {
 	FVector start = GetActorLocation() - GetActorUpVector() * 75.0f;
-	FVector end = start;
-	float radius = 50.0f;
+	FVector end = GetActorUpVector() * -85 + start;
+	float radius = 25.0f;
 
 	LibraryFunction::LibrarySphereTraceByChannel(GetWorld(), start, end, radius, ECC_Zipline, this, false,
 		[this](FHitResult hit)
@@ -690,9 +691,9 @@ void ANeoStrifeCharacter::OnZiplineProcess(FHitResult hit)
 
 		TweenCameraPOV = UDBTweenFloat::DOFloat("BindCameraPOV", .4f, 90, 125, EaseType::OutCubic, false);
 		TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
-		TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .4f, 96.0f, 66.0f, EaseType::OutCubic, false);
-		TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);
-		TweenZiplinePosition = UDBTweenVector3D::DOVector3D("ZiplinePosition", .1f, world_location, spline_point_location, EaseType::OutCubic, false);
+		/*TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .4f, 96.0f, 66.0f, EaseType::OutCubic, false);
+		TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);*/
+		TweenZiplinePosition = UDBTweenVector3D::DOVector3D("ZiplinePosition", .2f, world_location, spline_point_location, EaseType::OutCubic, false);
 		TweenZiplinePosition->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindZiplinePositionUpdate);
 
 		FRotator spline_point_rotation = uZipline->FindRotationClosestToWorldLocation(world_location, ESplineCoordinateSpace::World);
@@ -717,8 +718,8 @@ void ANeoStrifeCharacter::OnZiplineProcess(FHitResult hit)
 		eCurrentMovementMode = eMovementMode::eFalling;
 		TweenCameraPOV = UDBTweenFloat::DOFloat("BindCameraPOV", .4f, 125, 90, EaseType::OutCubic, false);
 		TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
-		TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .4f, 66.0f, 96.0f, EaseType::OutCubic, false);
-		TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);
+		/*TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .4f, 66.0f, 96.0f, EaseType::OutCubic, false);
+		TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);*/
 		TweenPostProcess = UDBTweenFloat::DOFloat("BindPostProcess", .3f, 1, 0, EaseType::Linear, false);
 		TweenPostProcess->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindBlendablesUpdate);
 	}
@@ -731,15 +732,15 @@ void ANeoStrifeCharacter::OnZiplineProcess(FHitResult hit)
 
 void ANeoStrifeCharacter::UnZiplineProcess()
 {
+	bDoOnceZipline = false;
 	TweenPostProcess = UDBTweenFloat::DOFloat("BindPostProcess", .3f, 1, 0, EaseType::Linear, false);
 	TweenPostProcess->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindBlendablesUpdate);
 	GetCharacterMovement()->Velocity = GetCharacterMovement()->Velocity/2;
-	bDoOnceZipline = false;
 	eCurrentMovementMode = eMovementMode::eFalling;
 	TweenCameraPOV = UDBTweenFloat::DOFloat("BindCameraPOV", .85f, 125, 90, EaseType::OutCubic, false);
 	TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
-	TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .85f, 66.0f, 96.0f, EaseType::OutCubic, false);
-	TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);
+	/*TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .85f, 66.0f, 96.0f, EaseType::OutCubic, false);
+	TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);*/
 }
 
 void ANeoStrifeCharacter::BindZiplinePositionUpdate(FVector value)
@@ -1073,7 +1074,8 @@ void ANeoStrifeCharacter::IAttack()
 	if (bIsDisableCard) return;
 
 	if (lOwnCard.empty())
-	{
+		return;
+	/*{
 		if (bIsFiring)
 		{
 			if (!GetWorld()->GetTimerManager().IsTimerActive(TimerFireRate))
@@ -1094,7 +1096,7 @@ void ANeoStrifeCharacter::IAttack()
 		bIsCanFiring = false;
 		LibraryCard::LibraryPunchAttack(GetWorld());
 		return;
-	}
+	}*/
 
 	if (bIsFiring)
 	{
@@ -1115,6 +1117,20 @@ void ANeoStrifeCharacter::IAttack()
 	bIsFiring = true;
 	bIsCanFiring = false;
 	LibraryCard::LibraryCardUse(lOwnCard[0], GetWorld());
+	
+	switch (lOwnCard[0].card_type)
+	{
+		case eCardType::eCardAbilityHealth:
+			InterfaceHUD->IDisplayingHealthHUD(CharacterComponent->GetComponentCategory(eComponentHealth), IncreaseHealth);
+			break;
+		case eCardType::eCardAbilityStamina:
+			UE_LOG(LogTemp, Warning, TEXT("%f"), CharacterComponent->GetComponentCategory(eComponentStamina));
+			InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
+			break;
+		default:
+			break;
+	}
+
 	lOwnCard[0].card_durability -= 1;
 
 	LibraryFunction::LibraryCameraShake(UGameplayStatics::GetPlayerController(GetWorld(), 0)->PlayerCameraManager, 0);
@@ -1132,10 +1148,11 @@ void ANeoStrifeCharacter::IAttack()
 void ANeoStrifeCharacter::IUnAttack()
 {
 	if (lOwnCard.empty())
-	{
+		return;
+	/*{
 		bIsCanFiring = true;
 		return;
-	}
+	}*/
 
 	if (lOwnCard[0].card_attack_type == eCardAttackType::eAttackOnce)
 		bIsCanFiring = true;
@@ -1301,7 +1318,16 @@ void ANeoStrifeCharacter::IAddCard(FCardComponents card)
 	if (lOwnCard.size() > iLengthCard)
 		return;
 
+	for (int i = 0; i < lOwnCard.size(); i++)
+	{
+		if (lOwnCard[i].card_name == card.card_name) 
+		{
+			lOwnCard[i].card_durability += card.card_durability;
+			InterfaceHUD->IDisplayingCardHUD(lOwnCard);
+			return;
+		}
+	}
+
 	lOwnCard.push_back(card);
 	InterfaceHUD->IDisplayingCardHUD(lOwnCard);
-
 }

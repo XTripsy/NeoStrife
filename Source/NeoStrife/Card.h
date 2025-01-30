@@ -21,8 +21,7 @@ public:
 
 private:
 	USceneComponent* DefaultSceneRoot;
-	UStaticMeshComponent* CardMesh;
-	UMaterialInstanceDynamic* DynamicMaterialInstance;
+	UBillboardComponent* CardBillboard;
 	class USphereComponent* SphereCollision;
 	UFUNCTION()
 	void OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor,

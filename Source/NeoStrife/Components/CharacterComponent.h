@@ -33,6 +33,7 @@ private:
 public:
 	FTimerHandle TimerLoopSlowCC, TimerLoopStuntCC;
 	float fMaxVelocity = 300;
+	float fMaxHealth, fMaxStamina;
 
 	std::function<void()> DisableSlow, EnableSlow;
 	void SetSlowFunction(std::function<void()> functionDisable, std::function<void()> functionEnable);

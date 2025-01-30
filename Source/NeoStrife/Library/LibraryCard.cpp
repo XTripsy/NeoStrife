@@ -12,7 +12,7 @@ bool LibraryCard::LibraryCardCheck(FCardComponents card)
 	switch (card.card_type)
 	{
 		case eCardType::eCardWeaponMele:
-			return true;
+			return false;
 			break;
 		case eCardType::eCardWeaponGun:
 			return true;
@@ -29,14 +29,17 @@ void LibraryCard::LibraryCardUse(FCardComponents card, UWorld* world)
 	{
 		case eCardType::eCardNone:
 			break;
-		case eCardType::eCardAbilityHeath:
-			CardAbilityUse(card, eCardCategory::eCardAbility, world);
+		case eCardType::eCardAbilityHealth:
+			CardAbilityUse(card, eCardCategory::eCardAbilityHealth, world);
 			break;
 		case eCardType::eCardAbilityDamage:
-			CardAbilityUse(card, eCardCategory::eCardAbility, world);
+			CardAbilityUse(card, eCardCategory::eCardAbilityDamage, world);
 			break;
 		case eCardType::eCardAbilitySpeed:
-			CardAbilityUse(card, eCardCategory::eCardAbility, world);
+			CardAbilityUse(card, eCardCategory::eCardAbilitySpeed, world);
+			break;
+		case eCardType::eCardAbilityStamina:
+			CardAbilityUse(card, eCardCategory::eCardAbilityStamina, world);
 			break;
 		case eCardType::eCardWeaponMele:
 			CardAbilityUse(card, eCardCategory::eCardWeaponMele, world);
@@ -78,8 +81,11 @@ void LibraryCard::CardAbilityUse(FCardComponents card, eCardCategory category, U
 
 	switch (category)
 	{
-		case eCardAbility:
+		case eCardAbilityHealth:
 			character_component->SetComponentIncrease(eComponentHealth, card.card_damage);
+			break;
+		case eCardAbilityStamina:
+			character_component->SetComponentIncrease(eComponentStamina, card.card_damage);
 			break;
 		case eCardWeaponMele:
 			break;

@@ -21,6 +21,13 @@ ANeoStrifeHUD::ANeoStrifeHUD()
 	Crosshairs.Add(texture_default_crosshair.Object);
 	Crosshairs.Add(texture_hook_crosshair.Object);
 
+	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_rifle_crosshair(TEXT("/Game/Widget/Texture/RifleCrosshairLine"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_sword_crosshair(TEXT("/Game/Widget/Texture/SwordCrosshairLine"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_ability_crosshair(TEXT("/Game/Widget/Texture/AbilityCrosshairLine"));
+	CrosshairsLine.Add(texture_rifle_crosshair.Object);
+	CrosshairsLine.Add(texture_sword_crosshair.Object);
+	CrosshairsLine.Add(texture_ability_crosshair.Object);
+
 	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_movement_idle(TEXT("/Game/Widget/Texture/Idle"));
 	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_movement_run(TEXT("/Game/Widget/Texture/Run"));
 	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_movement_falling(TEXT("/Game/Widget/Texture/Falling"));
@@ -52,6 +59,8 @@ void ANeoStrifeHUD::BeginPlay()
 {
 	Super::BeginPlay();
 
+	APlayer = UGameplayStatics::GetPlayerController(GetWorld(), 0)->GetPawn();
+
 	WidgetClass = LoadClass<UUserWidget>(nullptr, (TEXT("/Game/Widget/WBP_Character.WBP_Character_C")));
 	WidgetBlipClass = LoadClass<UUserWidget>(nullptr, (TEXT("/Game/Widget/Components/WCBP_Bilp.WCBP_Bilp_C")));
 	WidgetCharacter = CreateWidget<UUserWidget>(GetWorld(), WidgetClass);
@@ -75,7 +84,7 @@ void ANeoStrifeHUD::BeginPlay()
 	WidgetCharacterFloatingPanel = Cast<UWidget>(WidgetCharacter->WidgetTree->FindWidget(FName("FloatingPanel")));
 	WidgetCharacterRadarPanel = Cast<UCanvasPanel>(WidgetCharacter->WidgetTree->FindWidget(FName("RadarPanel")));
 	WidgetCharacterCrosshair = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("Crosshair")));
-	WidgetCharacterCrosshairLine = Cast<UWidget>(WidgetCharacter->WidgetTree->FindWidget(FName("CrosshairLine")));
+	WidgetCharacterCrosshairLine = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("CrosshairLine")));
 	WidgetCharacterProfile = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("Profile")));
 	WidgetCharacterMovementDisplay = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("MovementDisplay")));
 	WidgetCharacterCardsTextDurability = Cast<UTextBlock>(WidgetCharacter->WidgetTree->FindWidget(FName("CardDurabilityText")));
@@ -87,13 +96,13 @@ void ANeoStrifeHUD::BeginPlay()
 		WidgetCharacterCardsTexture[i]->SetVisibility(ESlateVisibility::Hidden);
 	}
 
-	for (int i = 0; i < 10; i++)
+	for (int i = 0; i < 1; i++)
 	{
 		WidgetBlip = CreateWidget<UUserWidget>(GetWorld(), WidgetBlipClass);
 		WidgetEnemy.Add(WidgetBlip);
 	}
 
-	GetWorld()->GetTimerManager().SetTimer(RadarTimer, this, &ANeoStrifeHUD::Radar, .05f, true);
+	GetWorld()->GetTimerManager().SetTimer(RadarTimer, this, &ANeoStrifeHUD::Radar, .02f, true);
 
 }
 
@@ -117,51 +126,47 @@ void ANeoStrifeHUD::BindProfileTrasformUpdate(float value)
 
 void ANeoStrifeHUD::Radar()
 {
-	AEnemy.Empty();
+	if (!WidgetCharacterRadarPanel) return;
+	if (!APlayer) return;
+	if (!GetWorld()) return;
+
 	WidgetCharacterRadarPanel->ClearChildren();
 
-	FVector start = UGameplayStatics::GetPlayerController(GetWorld(), 0)->GetPawn()->GetActorLocation();
+	FVector start = APlayer->GetActorLocation();
 	FVector end = start + FVector::UpVector * 200;
 	FWidgetTransform blip_trasform;
 
-	LibraryFunction::LibraryMultiSphereTraceByChannel(GetWorld(), start, end, RadarRadius, ECollisionChannel::ECC_Visibility,
+	LibraryFunction::LibraryMultiSphereTraceByChannel(GetWorld(), start, end, RadarRadius, ECC_Enemy,
 		UGameplayStatics::GetPlayerController(GetWorld(), 0)->GetPawn(), false,
 		[&](TArray<FHitResult> hit)
 		{
+
 			for (int i = 0; i < hit.Num(); i++)
 			{
-				if (hit[i].GetActor()->ActorHasTag("Enemy"))
-					AEnemy.Add(hit[i].GetActor());
+				if (!hit.IsValidIndex(i)) return;
+
+				if (i > WidgetEnemy.Num() - 1)
+				{
+					WidgetBlip = CreateWidget<UUserWidget>(GetWorld(), WidgetBlipClass);
+					WidgetEnemy.Add(WidgetBlip);
+				}
+
+				if (WidgetEnemy.IsValidIndex(i) && WidgetEnemy[i] && WidgetCharacterRadarPanel)
+				{
+					blip_trasform.Translation = CalculateEnemyPosition(hit[i].GetActor());
+					blip_trasform.Scale = FVector2D::One();
+					WidgetEnemy[i]->SetRenderTransform(blip_trasform);
+					if (!WidgetEnemy[i]->IsInViewport()) WidgetCharacterRadarPanel->AddChildToCanvas(WidgetEnemy[i]);
+				}
 			}
 		},
-		[]() { }
+		[this]() { }
 	);
-
-	if (AEnemy.IsEmpty()) return;
-
-	for (int i = 0; i < AEnemy.Num(); i++)
-	{
-		if (!AEnemy[i]) return;
-
-		if (i > WidgetEnemy.Num())
-		{
-			WidgetBlip = CreateWidget<UUserWidget>(GetWorld(), WidgetBlipClass);
-			WidgetEnemy.Add(WidgetBlip);
-		}
-
-		if (WidgetEnemy[i] && WidgetCharacterRadarPanel)
-		{
-			blip_trasform.Translation = CalculateEnemyPosition(AEnemy[i]);
-			blip_trasform.Scale = FVector2D::One();
-			WidgetEnemy[i]->SetRenderTransform(blip_trasform);
-			//if (!WidgetEnemy[i]->IsInViewport()) WidgetCharacterRadarPanel->AddChildToCanvas(WidgetEnemy[i]);
-		}
-	}
 }
 
 FVector2D ANeoStrifeHUD::CalculateEnemyPosition(AActor* actor)
 {
-	FVector location = UGameplayStatics::GetPlayerController(GetWorld(), 0)->GetPawn()->GetActorLocation();
+	FVector location = APlayer->GetActorLocation();//UGameplayStatics::GetPlayerController(GetWorld(), 0)->GetPawn()->GetActorLocation();
 	FVector enemy_location = actor->GetActorLocation();
 	FVector distance = enemy_location - location;
 	FRotator control_rotation = UGameplayStatics::GetPlayerController(GetWorld(), 0)->GetControlRotation();
@@ -217,14 +222,14 @@ void ANeoStrifeHUD::HealthIncrease(int total)
 	switch (total)
 	{
 		case 1:
-			TweenHealth_1 = UDBTweenWidget::DOLocalScaleByCurve("Health_Show_1", .15f, WidgetCharacterHealths[0], FVector2D(1.2f, 1.2f), CurveTweenHealthShow, false);
+			TweenHealth_1 = UDBTweenWidget::DOLocalScaleByCurve("Health_Show_1", .15f, WidgetCharacterHealths[0], FVector2D(1.0f, 1.0f), CurveTweenHealthShow, false);
 			break;
 		case 2:
 			WidgetCharacterBloodSplatter[1]->SetOpacity(0);
-			TweenHealth_2 = UDBTweenWidget::DOLocalScaleByCurve("Health_Show_2", .15f, WidgetCharacterHealths[1], FVector2D(1.2f, 1.2f), CurveTweenHealthShow, false);
+			TweenHealth_2 = UDBTweenWidget::DOLocalScaleByCurve("Health_Show_2", .15f, WidgetCharacterHealths[1], FVector2D(1.0f, 1.0f), CurveTweenHealthShow, false);
 			break;
 		case 3:
-			TweenHealth_3 = UDBTweenWidget::DOLocalScaleByCurve("Health_Show_3", .15f, WidgetCharacterHealths[2], FVector2D(1.2f, 1.2f), CurveTweenHealthShow, false);
+			TweenHealth_3 = UDBTweenWidget::DOLocalScaleByCurve("Health_Show_3", .15f, WidgetCharacterHealths[2], FVector2D(1.0f, 1.0f), CurveTweenHealthShow, false);
 			break;
 		default:
 			break;
@@ -233,7 +238,7 @@ void ANeoStrifeHUD::HealthIncrease(int total)
 
 void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards)
 {
-	FSlateBrush brush;
+	FSlateBrush brush, brush_line;
 
 	if (cards.empty())
 	{
@@ -248,6 +253,15 @@ void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards)
 		}
 		return;
 	}
+
+	if (cards[0].card_type == eCardType::eCardWeaponGun)
+		brush_line.SetResourceObject(CrosshairsLine[0]);
+	else if (cards[0].card_type == eCardType::eCardWeaponMele)
+		brush_line.SetResourceObject(CrosshairsLine[1]);
+	else
+		brush_line.SetResourceObject(CrosshairsLine[2]);
+
+	WidgetCharacterCrosshairLine->SetBrush(brush_line);
 
 	if (cards.size() <= 2)
 	{
@@ -311,11 +325,19 @@ void ANeoStrifeHUD::IDisplayingStaminaHUD(float value)
 {
 	WidgetCharacterStamina->SetPercent(value);
 
-	if (value < .99f && WidgetCharacterStamina->RenderTransform.Scale == FVector2D::Zero())
-		TweenStamina = UDBTweenWidget::DOLocalScaleByCurve("Stamina", .15f, WidgetCharacterStamina, FVector2D(1, 1), CurveTweenHealthShow, false);
-
-	if (value >= .99f && WidgetCharacterStamina->RenderTransform.Scale == FVector2D::One())
+	if (value >= .99f && WidgetCharacterStamina->RenderTransform.Scale != FVector2D::Zero())
+	{
 		TweenStamina = UDBTweenWidget::DOLocalScaleByCurve("Stamina", .15f, WidgetCharacterStamina, FVector2D(0, 0), CurveTweenHealthHide, false);
+		return;
+	}
+
+	if (value < .99f && WidgetCharacterStamina->RenderTransform.Scale == FVector2D::Zero())
+	{
+		TweenStamina = UDBTweenWidget::DOLocalScaleByCurve("Stamina", .15f, WidgetCharacterStamina, FVector2D(1, 1), CurveTweenHealthShow, false);
+		return;
+	}
+
+	TweenStamina = UDBTweenWidget::DOLocalScaleByCurve("Stamina", .15f, WidgetCharacterStamina, FVector2D(1.1, 1.1), CurveTweenCardAttacking, false);
 }
 
 void ANeoStrifeHUD::IDisplayDisableCardHUD(bool value)

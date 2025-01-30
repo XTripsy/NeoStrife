@@ -11,7 +11,10 @@
 
 enum eCardCategory
 {
-	eCardAbility,
+	eCardAbilityHealth,
+	eCardAbilityDamage,
+	eCardAbilitySpeed,
+	eCardAbilityStamina,
 	eCardWeaponMele,
 	eCardWeaponGun
 };
@@ -20,9 +23,10 @@ UENUM(BlueprintType)
 enum class eCardType : uint8
 {
 	eCardNone          UMETA(DisplayName = "None"),
-	eCardAbilityHeath  UMETA(DisplayName = "CardAbilityHealth"),
+	eCardAbilityHealth  UMETA(DisplayName = "CardAbilityHealth"),
 	eCardAbilityDamage UMETA(DisplayName = "CardAbilityDamage"),
 	eCardAbilitySpeed  UMETA(DisplayName = "CardAbilitySpeed"),
+	eCardAbilityStamina  UMETA(DisplayName = "CardAbilityStamina"),
 	eCardWeaponMele    UMETA(DisplayName = "CardWeaponMele"),
 	eCardWeaponGun     UMETA(DisplayName = "CardWeaponGun"),
 	eCardMax           UMETA(DisplayName = "Max")

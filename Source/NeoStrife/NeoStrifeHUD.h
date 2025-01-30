@@ -20,6 +20,8 @@
 #include "DBTweenWidget.h"
 #include "NeoStrifeHUD.generated.h"
 
+#define ECC_Enemy ECC_GameTraceChannel6
+
 UCLASS()
 class NEOSTRIFE_API ANeoStrifeHUD : public AHUD, public IInterfaceHUD
 {
@@ -45,7 +47,7 @@ private:
 
 	UWidget* WidgetCharacterFloatingPanel;
 	UCanvasPanel* WidgetCharacterRadarPanel;
-	UWidget* WidgetCharacterCrosshairLine;
+	UImage* WidgetCharacterCrosshairLine;
 	UWidget* WidgetCharacterDisable;
 	UImage* WidgetCharacterCrosshair;
 	UImage* WidgetCharacterProfile;
@@ -57,6 +59,7 @@ private:
 	UProgressBar* WidgetCharacterStamina;
 
 	TArray<UTexture2D*> Crosshairs;
+	TArray<UTexture2D*> CrosshairsLine;
 	TArray<UTexture2D*> Movements;
 
 	UTextBlock* WidgetCharacterTimer;
@@ -88,6 +91,7 @@ private:
 	void BindProfileTrasformUpdate(float value);
 
 private:
+	AActor* APlayer;
 	FTimerHandle RadarTimer;
 	TArray<AActor*> AEnemy;
 	TArray<UUserWidget*> WidgetEnemy;

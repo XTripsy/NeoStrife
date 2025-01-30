@@ -9,9 +9,11 @@ void UCharacterComponent::SetComponentIncrease(eComponentCategory component, flo
 	{
 		case eComponentHealth:
 			fComponentHealth += value;
+			fComponentHealth = FMath::Clamp(fComponentHealth, 0.0f, fMaxHealth);
 			break;
 		case eComponentStamina:
 			fComponentStamina += value;
+			fComponentStamina = FMath::Clamp(fComponentStamina, 0.0f, fMaxStamina);
 			break;
 		default:
 			break;
@@ -24,9 +26,11 @@ void UCharacterComponent::SetComponentDecrease(eComponentCategory component, flo
 	{
 		case eComponentHealth:
 			fComponentHealth -= value;
+			fComponentHealth = FMath::Clamp(fComponentHealth, 0.0f, fMaxHealth);
 			break;
 		case eComponentStamina:
 			fComponentStamina -= value;
+			fComponentStamina = FMath::Clamp(fComponentStamina, 0.0f, fMaxStamina);
 			break;
 		default:
 			break;

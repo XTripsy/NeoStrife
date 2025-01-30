@@ -86,6 +86,8 @@ void LibraryFunction::LibrarySphereTraceByChannel(UWorld* World, FVector Start, 
 void LibraryFunction::LibraryMultiSphereTraceByChannel(UWorld* World, FVector Start, FVector End, float Radius,
 	ECollisionChannel TraceChannel, const AActor* ignore, bool isDebug, std::function<void(TArray<FHitResult>&)> onHit, std::function<void()> unHit)
 {
+	if (!World) return;
+
 	TArray<FHitResult> HitResults;
 	FCollisionQueryParams query_params;
 	query_params.bTraceComplex = true;
