@@ -22,12 +22,13 @@
 #include "Interface/InterfaceGameMode.h"
 #include "Components/SplineComponent.h"
 #include "Components/CharacterComponent.h"
-#include "Library/LibraryFunction.h"
-#include "Library/LibraryCard.h"
+#include "Components/SceneCaptureComponent2D.h"
 #include "Damage/BaseDamageType.h"
 #include "DBTweenFloat.h"
 #include "DBTweenVector3D.h"
 #include "CableComponent.h"
+#include "PaperFlipbookComponent.h"
+#include "PaperFlipbook.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NeoStrifeCharacter.generated.h"
@@ -40,6 +41,9 @@
 
 #define DefaultCrosshair 0
 #define HookCrosshair 1
+
+#define LineAttack 0
+#define LineDeflect 1
 
 #define Movement_Idle 0
 #define Movement_Walk 1
@@ -54,6 +58,9 @@
 
 #define IncreaseHealth 0
 #define DecreaseHealth 1
+
+#define AttackCondition 0
+#define DeflectCondition 1
 
 class UInputComponent;
 class USkeletalMeshComponent;
@@ -78,12 +85,18 @@ enum eMovementMode
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
 UCLASS(config=Game)
-class ANeoStrifeCharacter : public ACharacter, public LibraryFunction, public LibraryCard,public IInterfaceControlled, public IInterfaceCharacter
+class ANeoStrifeCharacter : public ACharacter, public IInterfaceControlled, public IInterfaceCharacter
 {
 	GENERATED_BODY()
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Camera, meta = (AllowPrivateAccess = "true"))
 	UCameraComponent* FirstPersonCameraComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = SceneCapture, meta = (AllowPrivateAccess = "true"))
+	USceneCaptureComponent2D* SceneCaptureComponent2D;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Paper2D, meta = (AllowPrivateAccess = "true"))
+	UPaperFlipbookComponent* PaperFlipbookComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Component, meta = (AllowPrivateAccess = "true"))
 	UCharacterComponent* CharacterComponent;
@@ -101,9 +114,12 @@ protected:
 	virtual float TakeDamage(float DamageAmount, struct FDamageEvent const& DamageEvent, class AController* EventInstigator, class AActor* DamageCauser) override;
 
 private:
+	// function avoid
+
+	void DisplayingMovementEffect(float y_pos, float angle, FVector2D scale, int movement_type);
+
 	// function movement
 
-	void WallStepDown();
 	void WallRun();
 	void OnWallRunProcess(FHitResult hit);
 	void UnWallRunProcess();
@@ -239,7 +255,7 @@ private:
 	// variable card
 	std::vector<FCardComponents> lOwnCard;
 	FTimerHandle TimerFireRate;
-	bool bIsFiring, bIsCanFiring = true;
+	bool bIsFiring, bIsCanFiring = true, bIsDeflecting;
 	int8 iLengthCard;
 
 	// variable hook
@@ -256,6 +272,8 @@ public:
 	virtual void IAttack() override;
 	virtual void IUnAttack() override;
 	virtual void ISwitch(const FInputActionValue& Value) override;
+	virtual void IDeflect() override;
+	virtual void IUnDeflect() override;
 	virtual void ICardGacha() override;
 	virtual void ISlide() override;
 	virtual void IDash() override;

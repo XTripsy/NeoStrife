@@ -4,6 +4,7 @@
 #include "NeoStrifeCharacter.h"
 #include "NeoStrifePlayerController.h"
 #include "NeoStrifeHUD.h"
+#include "Interface/InterfaceProjectile.h"
 #include "UObject/ConstructorHelpers.h"
 
 ANeoStrifeGameMode::ANeoStrifeGameMode()
@@ -26,4 +27,27 @@ ANeoStrifeGameMode::ANeoStrifeGameMode()
 	CardAbilityLibrary.Add(ability_library_2.Object);
 	CardAbilityLibrary.Add(ability_library_3.Object);
 
+}
+
+void ANeoStrifeGameMode::BeginPlay()
+{
+	Super::BeginPlay();
+
+	FTimerHandle TimerHandle;
+	GetWorld()->GetTimerManager().SetTimer(TimerHandle, [this]() 
+		{
+			for (int i = 0; i < 20; i++)
+			{
+				PoolProjectile.Add(GetWorld()->SpawnActor<AProjectile>(AProjectile::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, FActorSpawnParameters()));
+			}
+		}, 1.0f, false);
+}
+
+void ANeoStrifeGameMode::ISpawnProjectile(FVector start_location, FVector hit_location, FVector hit_normal, bool bIsHited,
+	UNiagaraSystem* niagara_trail, UNiagaraSystem* niagara_impact)
+{
+	if (IInterfaceProjectile* interface = Cast<IInterfaceProjectile>(PoolProjectile[0])) 
+		interface->IActivate(start_location, hit_location, hit_normal, bIsHited, niagara_trail, niagara_impact);
+
+	PoolProjectile.RemoveAt(0);
 }

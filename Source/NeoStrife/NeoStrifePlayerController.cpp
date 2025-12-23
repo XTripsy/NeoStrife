@@ -2,10 +2,10 @@
 
 
 #include "NeoStrifePlayerController.h"
+#include "Blueprint/UserWidget.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
-#include "Blueprint/UserWidget.h"
 #include "InputMappingContext.h"
 
 ANeoStrifePlayerController::ANeoStrifePlayerController()
@@ -51,6 +51,8 @@ void ANeoStrifePlayerController::SetupInputComponent()
 		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Triggered, this, &ANeoStrifePlayerController::Attack);
 		EnhancedInputComponent->BindAction(AttackAction, ETriggerEvent::Completed, this, &ANeoStrifePlayerController::UnAttack);
 		EnhancedInputComponent->BindAction(SwitchAction, ETriggerEvent::Triggered, this, &ANeoStrifePlayerController::Switch);
+		EnhancedInputComponent->BindAction(GachaAction, ETriggerEvent::Triggered, this, &ANeoStrifePlayerController::Deflect);
+		EnhancedInputComponent->BindAction(GachaAction, ETriggerEvent::Completed, this, &ANeoStrifePlayerController::UnDeflect);
 		EnhancedInputComponent->BindAction(GachaAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Gacha);
 		EnhancedInputComponent->BindAction(SlideAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Slide);
 		EnhancedInputComponent->BindAction(DashAction, ETriggerEvent::Started, this, &ANeoStrifePlayerController::Dash);
@@ -113,6 +115,16 @@ void ANeoStrifePlayerController::Switch(const FInputActionValue& Value)
 void ANeoStrifePlayerController::Gacha()
 {
 	InterfaceContorlled->ICardGacha();
+}
+
+void ANeoStrifePlayerController::Deflect()
+{
+	InterfaceContorlled->IDeflect();
+}
+
+void ANeoStrifePlayerController::UnDeflect()
+{
+	InterfaceContorlled->IUnDeflect();
 }
 
 void ANeoStrifePlayerController::Slide()

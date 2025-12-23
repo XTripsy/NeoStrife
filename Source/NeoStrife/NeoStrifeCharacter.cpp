@@ -15,6 +15,8 @@
 #include "Kismet/KismetMathLibrary.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/DamageType.h"
+#include "Library/LibraryFunction.h"
+#include "Library/LibraryCard.h"
 
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
@@ -34,6 +36,24 @@ ANeoStrifeCharacter::ANeoStrifeCharacter()
 	FirstPersonCameraComponent->SetupAttachment(GetCapsuleComponent());
 	FirstPersonCameraComponent->SetRelativeLocation(FVector(-10.f, 0.f, 60.f));
 	FirstPersonCameraComponent->bUsePawnControlRotation = true;
+
+	SceneCaptureComponent2D = CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("SceneCaptureComponent2D"));
+	SceneCaptureComponent2D->SetupAttachment(FirstPersonCameraComponent);
+	SceneCaptureComponent2D->ProjectionType = ECameraProjectionMode::Orthographic;
+	SceneCaptureComponent2D->bCaptureEveryFrame = false;
+
+	static ConstructorHelpers::FObjectFinder<UMaterialInstance> material_flipbook(TEXT("/Game/Card/Sword/MI_PaperFlipbook"));
+	PaperFlipbookComponent = CreateDefaultSubobject<UPaperFlipbookComponent>(TEXT("PaperFlipbookComponent"));
+	PaperFlipbookComponent->SetupAttachment(SceneCaptureComponent2D);
+	PaperFlipbookComponent->SetGenerateOverlapEvents(false);
+	PaperFlipbookComponent->SetCollisionProfileName(TEXT("NoCollision"));
+	PaperFlipbookComponent->bOnlyOwnerSee = true;
+	PaperFlipbookComponent->SetLooping(false);
+	PaperFlipbookComponent->SetPlayRate(1);
+	PaperFlipbookComponent->SetRelativeLocation(FVector::ForwardVector * 11);
+	PaperFlipbookComponent->SetRelativeRotation(FRotator(0, 90, 0));
+	PaperFlipbookComponent->SetRelativeScale3D(FVector(.075f, .075f, .075f));
+	PaperFlipbookComponent->SetMaterial(0, material_flipbook.Object);
 
 	CharacterComponent = CreateDefaultSubobject<UCharacterComponent>(TEXT("CharacterComponent"));
 	CharacterComponent->RegisterComponent();
@@ -107,6 +127,7 @@ void ANeoStrifeCharacter::BeginPlay()
 	FirstPersonCameraComponent->PostProcessSettings.AddBlendable(DynamicMaterial, 0.0f);
 
 	PPBlendables = &FirstPersonCameraComponent->PostProcessSettings.WeightedBlendables;
+
 }
 
 void ANeoStrifeCharacter::Tick(float DeltaTime)
@@ -122,54 +143,46 @@ void ANeoStrifeCharacter::Tick(float DeltaTime)
 		case eNone:
 			break;
 		case eWalk:
-			InterfaceHUD->IFloatingPanelHUD(sin_Value = FMath::Sin(DeltaValue * 20) * GetCharacterMovement()->Velocity.Length()/700 * 3, 0,
-				FVector2D(FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700), FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700)));
-			InterfaceHUD->IChangeMovementDisplayHUD(GetCharacterMovement()->Velocity.Length() > 0 ? Movement_Walk : Movement_Idle);
+			DisplayingMovementEffect(sin_Value = FMath::Sin(DeltaValue * 20) * GetCharacterMovement()->Velocity.Length() / 700 * 3, 0,
+				FVector2D(FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700), FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700)), GetCharacterMovement()->Velocity.Length() > 0 ? Movement_Walk : Movement_Idle);
 			PPBlendables->Array[1].Weight = GetCharacterMovement()->Velocity.Length() > 0 ? 1 : 0;
 			Zipline();
 			Sliding();
 			Hook();
 			break;
 		case eFalling:
-			InterfaceHUD->IFloatingPanelHUD(GetCharacterMovement()->Velocity.Z / 700 * -10, 0,
-				FVector2D(FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700), FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700)));
-			InterfaceHUD->IChangeMovementDisplayHUD(GetCharacterMovement()->Velocity.Z > 0 ? Movement_Jump : Movement_Falling);
+			DisplayingMovementEffect(GetCharacterMovement()->Velocity.Z / 700 * -10, 0,
+				FVector2D(FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700), FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700)), GetCharacterMovement()->Velocity.Z > 0 ? Movement_Jump : Movement_Falling);
 			WallRun();
 			Hook();
 			break;
 		case eWallRun:
-			InterfaceHUD->IFloatingPanelHUD(sin_Value = FMath::Sin(DeltaValue * 10) * GetCharacterMovement()->Velocity.Length() / fSpeedWallRun * 3, fDirectionWallRunCamera * -3.75f,
-				FVector2D(FMath::Lerp(1.0f, .91f, GetCharacterMovement()->Velocity.Length() / fSpeedWallRun), FMath::Lerp(1.0f, .91f, GetCharacterMovement()->Velocity.Length() / fSpeedWallRun)));
-			InterfaceHUD->IChangeMovementDisplayHUD(Movement_WallRun);
+			DisplayingMovementEffect(sin_Value = FMath::Sin(DeltaValue * 10) * GetCharacterMovement()->Velocity.Length() / fSpeedWallRun * 3, fDirectionWallRunCamera * -3.75f,
+				FVector2D(FMath::Lerp(1.0f, .91f, GetCharacterMovement()->Velocity.Length() / fSpeedWallRun), FMath::Lerp(1.0f, .91f, GetCharacterMovement()->Velocity.Length() / fSpeedWallRun)), Movement_WallRun);
 			WallRun();
 			break;
 		case eSlide:
-			InterfaceHUD->IFloatingPanelHUD(sin_Value = FMath::Sin(DeltaValue * 2.5f) * GetCharacterMovement()->Velocity.Length() / 700 * 3, 0,
-				FVector2D(FMath::Lerp(1.0f, .925f, GetCharacterMovement()->Velocity.Length() / fSpeedSlide), FMath::Lerp(1.0f, .925f, GetCharacterMovement()->Velocity.Length() / fSpeedSlide)));
-			InterfaceHUD->IChangeMovementDisplayHUD(Movement_Slide);
+			DisplayingMovementEffect(sin_Value = FMath::Sin(DeltaValue * 2.5f) * GetCharacterMovement()->Velocity.Length() / 700 * 3, 0,
+				FVector2D(FMath::Lerp(1.0f, .925f, GetCharacterMovement()->Velocity.Length() / fSpeedSlide), FMath::Lerp(1.0f, .925f, GetCharacterMovement()->Velocity.Length() / fSpeedSlide)), Movement_Slide);
 			SlideCondition();
 			break;
 		case eZipline:
-			InterfaceHUD->IFloatingPanelHUD(sin_Value = FMath::Sin(DeltaValue * 2.5f) * GetCharacterMovement()->Velocity.Length() / fSpeedZipline * 3, 0,
-				FVector2D(FMath::Lerp(1.0f, .85f, 1.0f), FMath::Lerp(1.0f, .85f, 1.0f)));
-			InterfaceHUD->IChangeMovementDisplayHUD(Movement_Zipline);
+			DisplayingMovementEffect(sin_Value = FMath::Sin(DeltaValue * 2.5f) * GetCharacterMovement()->Velocity.Length() / fSpeedZipline * 3, 0,
+				FVector2D(FMath::Lerp(1.0f, .85f, 1.0f), FMath::Lerp(1.0f, .85f, 1.0f)), Movement_Zipline);
 			Zipline();
 			break;
 		case eDash:
-			InterfaceHUD->IFloatingPanelHUD(sin_Value = FMath::Sin(DeltaValue * 5) * GetCharacterMovement()->Velocity.Length() / fSpeedDash * 3, 0,
-				FVector2D(FMath::Lerp(1.0f, .94f, GetCharacterMovement()->Velocity.Length() / fSpeedDash), FMath::Lerp(1.0f, .94f, GetCharacterMovement()->Velocity.Length() / fSpeedDash)));
-			InterfaceHUD->IChangeMovementDisplayHUD(Movement_Dash);
+			DisplayingMovementEffect(sin_Value = FMath::Sin(DeltaValue * 5) * GetCharacterMovement()->Velocity.Length() / fSpeedDash * 3, 0,
+				FVector2D(FMath::Lerp(1.0f, .94f, GetCharacterMovement()->Velocity.Length() / fSpeedDash), FMath::Lerp(1.0f, .94f, GetCharacterMovement()->Velocity.Length() / fSpeedDash)), Movement_Dash);
 			GetCharacterMovement()->Velocity = GetCharacterMovement()->Velocity / 1.25f + GetActorUpVector() * -980;
 			break;
 		case eHook:
-			InterfaceHUD->IFloatingPanelHUD(GetCharacterMovement()->Velocity.Length() / 1200 * 3, 0,
-				FVector2D(FMath::Lerp(1.0f, .86f, 1.0f), FMath::Lerp(1.0f, .86f, 1.0f)));
-			InterfaceHUD->IChangeMovementDisplayHUD(Movement_Hook);
+			DisplayingMovementEffect(GetCharacterMovement()->Velocity.Length() / 1200 * 3, 0,
+				FVector2D(FMath::Lerp(1.0f, .86f, 1.0f), FMath::Lerp(1.0f, .86f, 1.0f)), Movement_Hook);
 			break;
 		case eVaulting:
-			InterfaceHUD->IFloatingPanelHUD(GetCharacterMovement()->Velocity.Z / 700 * -10, 0,
-				FVector2D(FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700), FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700)));
-			InterfaceHUD->IChangeMovementDisplayHUD(Movement_Vaulting);
+			DisplayingMovementEffect(GetCharacterMovement()->Velocity.Z / 700 * -10, 0, FVector2D(FMath::Lerp(1.0f, .95f, 
+				GetCharacterMovement()->Velocity.Length() / 700), FMath::Lerp(1.0f, .95f, GetCharacterMovement()->Velocity.Length() / 700)), Movement_Vaulting);
 			break;
 		default:
 			break;
@@ -233,7 +246,7 @@ float ANeoStrifeCharacter::TakeDamage(float DamageAmount, FDamageEvent const& Da
 	float abilityTime = IDamage->IDamageComponents().fAbilityTime;
 	eDamageCrowdControl eDamageCC = IDamage->IDamageComponents().eDamageType;
 	CharacterComponent->SetComponentDecrease(eComponentHealth, damage, eDamageCC, abilityTime);
-	LibraryFunction::LibraryCameraShake(UGameplayStatics::GetPlayerController(GetWorld(), 0)->PlayerCameraManager, 1);
+	LibraryFunction::LibraryCameraShake(UGameplayStatics::GetPlayerController(GetWorld(), 0)->PlayerCameraManager, CameraShakeDamaged);
 	InterfaceHUD->IDisplayingHealthHUD(CharacterComponent->GetComponentCategory(eComponentHealth), DecreaseHealth);
 	return DamageAmount;
 }
@@ -243,6 +256,13 @@ void ANeoStrifeCharacter::BindBloodSplatterEndCamera(float value)
 	TweenCameraPOV = UDBTweenFloat::DOFloat("BindCameraPOV", .25f, FirstPersonCameraComponent->FieldOfView, 90, EaseType::Linear, false);
 	TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
 }
+
+void ANeoStrifeCharacter::DisplayingMovementEffect(float y_pos, float angle, FVector2D scale, int movement_type)
+{
+	InterfaceHUD->IFloatingPanelHUD(y_pos, angle, scale);
+	InterfaceHUD->IChangeMovementDisplayHUD(movement_type);
+}
+
 
 #pragma region Wall Run
 
@@ -397,7 +417,6 @@ void ANeoStrifeCharacter::SlideCondition()
 				bIsCanStandSlide = true;
 				bIsCanForwardSlide = true;
 				bIsReverseSlide = false;
-				UE_LOG(LogTemp, Error, TEXT("Stop"));
 			}
 		},
 		[this]() { }
@@ -422,6 +441,28 @@ void ANeoStrifeCharacter::Slide()
 {
 	if (GetCharacterMovement()->Velocity.Length() < 250 || eCurrentMovementMode != eMovementMode::eWalk)
 		return;
+
+	CharacterComponent->SetComponentDecrease(eComponentStamina, 1, eNoneCC, 0);
+	InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
+
+	GetWorld()->GetTimerManager().PauseTimer(TimerIncreaseStamina);
+
+	if (GetWorld()->GetTimerManager().IsTimerActive(TimerIncreaseStamina))
+		GetWorld()->GetTimerManager().ClearTimer(TimerIncreaseStamina);
+
+	GetWorld()->GetTimerManager().SetTimer(TimerIncreaseStamina, [this]()
+		{
+			if (CharacterComponent->GetComponentCategory(eComponentStamina) >= 3)
+			{
+				GetWorld()->GetTimerManager().ClearTimer(TimerIncreaseStamina);
+				CharacterComponent->SetComponentDecrease(eComponentStamina, CharacterComponent->GetComponentCategory(eComponentStamina), eNoneCC, 0);
+				CharacterComponent->SetComponentIncrease(eComponentStamina, 3);
+				return;
+			}
+
+			CharacterComponent->SetComponentIncrease(eComponentStamina, .2f);
+			InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
+		}, 1.0f, true, 2);
 
 	vDirectionSlide = GetActorForwardVector();
 	vDirectionForwardSlide = vDirectionSlide;
@@ -691,8 +732,6 @@ void ANeoStrifeCharacter::OnZiplineProcess(FHitResult hit)
 
 		TweenCameraPOV = UDBTweenFloat::DOFloat("BindCameraPOV", .4f, 90, 125, EaseType::OutCubic, false);
 		TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
-		/*TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .4f, 96.0f, 66.0f, EaseType::OutCubic, false);
-		TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);*/
 		TweenZiplinePosition = UDBTweenVector3D::DOVector3D("ZiplinePosition", .2f, world_location, spline_point_location, EaseType::OutCubic, false);
 		TweenZiplinePosition->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindZiplinePositionUpdate);
 
@@ -718,8 +757,6 @@ void ANeoStrifeCharacter::OnZiplineProcess(FHitResult hit)
 		eCurrentMovementMode = eMovementMode::eFalling;
 		TweenCameraPOV = UDBTweenFloat::DOFloat("BindCameraPOV", .4f, 125, 90, EaseType::OutCubic, false);
 		TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
-		/*TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .4f, 66.0f, 96.0f, EaseType::OutCubic, false);
-		TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);*/
 		TweenPostProcess = UDBTweenFloat::DOFloat("BindPostProcess", .3f, 1, 0, EaseType::Linear, false);
 		TweenPostProcess->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindBlendablesUpdate);
 	}
@@ -739,8 +776,6 @@ void ANeoStrifeCharacter::UnZiplineProcess()
 	eCurrentMovementMode = eMovementMode::eFalling;
 	TweenCameraPOV = UDBTweenFloat::DOFloat("BindCameraPOV", .85f, 125, 90, EaseType::OutCubic, false);
 	TweenCameraPOV->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindCameraPOV);
-	/*TweenSlideCamera = UDBTweenFloat::DOFloat("BindSlideCamera", .85f, 66.0f, 96.0f, EaseType::OutCubic, false);
-	TweenSlideCamera->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeCharacter::BindSlideCameraUpdate);*/
 }
 
 void ANeoStrifeCharacter::BindZiplinePositionUpdate(FVector value)
@@ -947,9 +982,9 @@ void ANeoStrifeCharacter::BindBlendablesUpdate(float value)
 
 void ANeoStrifeCharacter::SwapCard(int condition)
 {
+	GetWorld()->GetTimerManager().ClearTimer(TimerFireRate);
 	int count = lOwnCard.size();
 	if (count == 0) return;
-	GetWorld()->GetTimerManager().ClearTimer(TimerFireRate);
 	bIsFiring = false;
 	int positions = abs(condition);
 	positions = positions % count;
@@ -1071,32 +1106,10 @@ void ANeoStrifeCharacter::IJump()
 
 void ANeoStrifeCharacter::IAttack()
 {
-	if (bIsDisableCard) return;
+	if (bIsDisableCard || bIsDeflecting) return;
 
 	if (lOwnCard.empty())
 		return;
-	/*{
-		if (bIsFiring)
-		{
-			if (!GetWorld()->GetTimerManager().IsTimerActive(TimerFireRate))
-				GetWorld()->GetTimerManager().SetTimer(TimerFireRate, [this]()
-					{
-						bIsFiring = false;
-					},
-					fPunchRate, false
-			);
-
-			return;
-		}
-
-		if (!bIsCanFiring) return;
-
-		UE_LOG(LogTemp, Error, TEXT("Punch"));
-		bIsFiring = true;
-		bIsCanFiring = false;
-		LibraryCard::LibraryPunchAttack(GetWorld());
-		return;
-	}*/
 
 	if (bIsFiring)
 	{
@@ -1104,6 +1117,7 @@ void ANeoStrifeCharacter::IAttack()
 			GetWorld()->GetTimerManager().SetTimer(TimerFireRate, [this]() 
 				{
 					bIsFiring = false; 
+					if (bIsCanFiring) return;
 					bIsCanFiring = lOwnCard[0].card_attack_type == eCardAttackType::eAttackContinues ? true : false;
 				}, 
 				lOwnCard[0].card_attack_rate, false
@@ -1116,7 +1130,8 @@ void ANeoStrifeCharacter::IAttack()
 
 	bIsFiring = true;
 	bIsCanFiring = false;
-	LibraryCard::LibraryCardUse(lOwnCard[0], GetWorld());
+	LibraryCard::LibraryCardUse(GetWorld(), lOwnCard[0]);
+	float random = FMath::RandRange(-20, 20);
 	
 	switch (lOwnCard[0].card_type)
 	{
@@ -1127,13 +1142,19 @@ void ANeoStrifeCharacter::IAttack()
 			UE_LOG(LogTemp, Warning, TEXT("%f"), CharacterComponent->GetComponentCategory(eComponentStamina));
 			InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
 			break;
+		case eCardType::eCardWeaponMele:
+			PaperFlipbookComponent->SetRelativeRotation(FRotator(random, 90, 0));
+			PaperFlipbookComponent->SetFlipbook(lOwnCard[0].card_flipbook_effect);
+			PaperFlipbookComponent->PlayFromStart();
+			break;
 		default:
 			break;
 	}
 
 	lOwnCard[0].card_durability -= 1;
 
-	LibraryFunction::LibraryCameraShake(UGameplayStatics::GetPlayerController(GetWorld(), 0)->PlayerCameraManager, 0);
+	LibraryFunction::LibraryCameraShake(UGameplayStatics::GetPlayerController(GetWorld(), 0)->PlayerCameraManager, CameraShakeAttack);
+	InterfaceHUD->IDisplayingAttackEffectHUD(lOwnCard[0].card_type, AttackCondition);
 	
 	if (lOwnCard[0].card_durability <= 0)
 	{
@@ -1142,39 +1163,102 @@ void ANeoStrifeCharacter::IAttack()
 		lOwnCard.erase(lOwnCard.begin() + 0);
 	}
 
-	InterfaceHUD->IDisplayingCardHUD(lOwnCard);
+	InterfaceHUD->IDisplayingCardHUD(lOwnCard, LineAttack);
 }
 
 void ANeoStrifeCharacter::IUnAttack()
 {
 	if (lOwnCard.empty())
 		return;
-	/*{
-		bIsCanFiring = true;
-		return;
-	}*/
 
 	if (lOwnCard[0].card_attack_type == eCardAttackType::eAttackOnce)
+	{
 		bIsCanFiring = true;
+		return;
+	}
+
+	if (!bIsFiring)
+	{
+		bIsCanFiring = true;
+		return;
+	}
 }
 
 void ANeoStrifeCharacter::ISwitch(const FInputActionValue& Value)
 {
-	if (lOwnCard.empty() || lOwnCard.size() == 1)// || bIsDisableCard)
+	if (lOwnCard.empty() || lOwnCard.size() == 1)
 		return;
 
 	bIsCanFiring = true;
 	float iSwap = Value.Get<float>();
 	SwapCard((int)iSwap);
-	InterfaceHUD->IDisplayingCardHUD(lOwnCard);
+	InterfaceHUD->IDisplayingCardHUD(lOwnCard, LineAttack);
+}
+
+void ANeoStrifeCharacter::IDeflect()
+{
+	if (lOwnCard.empty() || bIsFiring || bIsDisableCard) return;
+	bIsDeflecting = true;
+	if (!LibraryCard::LibraryCardDeflect(GetWorld(), lOwnCard[0], CharacterComponent))
+	{
+		if (GetWorld()->GetTimerManager().IsTimerActive(TimerIncreaseStamina))
+			GetWorld()->GetTimerManager().ClearTimer(TimerIncreaseStamina);
+
+		GetWorld()->GetTimerManager().SetTimer(TimerIncreaseStamina, [this]()
+			{
+				if (CharacterComponent->GetComponentCategory(eComponentStamina) >= 3)
+				{
+					GetWorld()->GetTimerManager().ClearTimer(TimerIncreaseStamina);
+					CharacterComponent->SetComponentDecrease(eComponentStamina, CharacterComponent->GetComponentCategory(eComponentStamina), eNoneCC, 0);
+					CharacterComponent->SetComponentIncrease(eComponentStamina, 3);
+					return;
+				}
+
+				CharacterComponent->SetComponentIncrease(eComponentStamina, .2f);
+				InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
+			}, 1.5f, true, 2);
+
+		return;
+	}
+
+	LibraryFunction::LibraryCameraShake(UGameplayStatics::GetPlayerController(GetWorld(), 0)->PlayerCameraManager, CameraShakeDeflect);
+
+	CharacterComponent->SetComponentDecrease(eComponentStamina, .2, eNoneCC, 0);
+	InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
+	InterfaceHUD->IDisplayingSplashHUD();
+	InterfaceHUD->IDisplayingAttackEffectHUD(lOwnCard[0].card_type, DeflectCondition);
+}
+
+void ANeoStrifeCharacter::IUnDeflect()
+{
+	bIsDeflecting = false;
+	InterfaceHUD->IDisplayingCardHUD(lOwnCard, LineAttack);
 }
 
 void ANeoStrifeCharacter::ICardGacha()
 {
-	if (lOwnCard.empty() || !LibraryCard::LibraryCardCheck(lOwnCard[0])) return;
-	UDataCard* card = InterfaceGameMode->IGetCardAbilityLibrary(FMath::RandRange(0, InterfaceGameMode->IGetCardLibraryLength()-1));
-	lOwnCard[0] = card->CardComponents;
-	InterfaceHUD->IDisplayingCardHUD(lOwnCard);
+	if (lOwnCard.empty()) return;
+
+	switch (lOwnCard[0].card_type)
+	{
+		case eCardType::eCardWeaponMele:
+			InterfaceHUD->IDisplayingCardHUD(lOwnCard, LineDeflect);
+			break;
+		case eCardType::eCardWeaponPistol:
+			UE_LOG(LogTemp, Warning, TEXT("CardStamina"));
+			break;
+		case eCardType::eCardWeaponRifle:
+			UE_LOG(LogTemp, Warning, TEXT("CardFreeze"));
+			break;
+		case eCardType::eCardWeaponShotgun:
+			UE_LOG(LogTemp, Warning, TEXT("CardSlowMotion"));
+			break;
+		case eCardType::eCardWeaponSniper:
+			UE_LOG(LogTemp, Warning, TEXT("CardHealth"));
+			break;
+		default:
+			break;
+	}
 }
 
 void ANeoStrifeCharacter::ISlide()
@@ -1190,24 +1274,6 @@ void ANeoStrifeCharacter::ISlide()
 		[this]()
 		{
 			Slide();
-			CharacterComponent->SetComponentDecrease(eComponentStamina, 1, eNoneCC, 0);
-			InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
-			if (GetWorld()->GetTimerManager().IsTimerActive(TimerIncreaseStamina))
-				GetWorld()->GetTimerManager().ClearTimer(TimerIncreaseStamina);
-				
-			GetWorld()->GetTimerManager().SetTimer(TimerIncreaseStamina, [this]()
-				{
-					if (CharacterComponent->GetComponentCategory(eComponentStamina) >= 3)
-					{
-						GetWorld()->GetTimerManager().ClearTimer(TimerIncreaseStamina);
-						CharacterComponent->SetComponentDecrease(eComponentStamina, CharacterComponent->GetComponentCategory(eComponentStamina), eNoneCC, 0);
-						CharacterComponent->SetComponentIncrease(eComponentStamina, 3);
-						return;
-					}
-
-					CharacterComponent->SetComponentIncrease(eComponentStamina, .2f);
-					InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
-				}, 1.0f, true, 2);
 		}
 	);
 }
@@ -1241,7 +1307,8 @@ void ANeoStrifeCharacter::IDash()
 
 			CharacterComponent->SetComponentIncrease(eComponentStamina, .2f);
 			InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
-		}, 1.0f, true, 2);
+		}, 1.5f, true, 2
+	);
 }
 
 void ANeoStrifeCharacter::IKick()
@@ -1278,7 +1345,7 @@ void ANeoStrifeCharacter::IThrow()
 		return;
 
 	lOwnCard.erase(lOwnCard.begin() + 0);
-	InterfaceHUD->IDisplayingCardHUD(lOwnCard);
+	InterfaceHUD->IDisplayingCardHUD(lOwnCard, LineAttack);
 }
 
 void ANeoStrifeCharacter::IHook()
@@ -1323,11 +1390,11 @@ void ANeoStrifeCharacter::IAddCard(FCardComponents card)
 		if (lOwnCard[i].card_name == card.card_name) 
 		{
 			lOwnCard[i].card_durability += card.card_durability;
-			InterfaceHUD->IDisplayingCardHUD(lOwnCard);
+			InterfaceHUD->IDisplayingCardHUD(lOwnCard, LineAttack);
 			return;
 		}
 	}
 
 	lOwnCard.push_back(card);
-	InterfaceHUD->IDisplayingCardHUD(lOwnCard);
+	InterfaceHUD->IDisplayingCardHUD(lOwnCard, LineAttack);
 }

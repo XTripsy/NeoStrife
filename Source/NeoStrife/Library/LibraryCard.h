@@ -4,10 +4,19 @@
 
 #include "CoreMinimal.h"
 #include <functional>
+#include "PaperFlipbook.h"
 #include "../Components/CharacterComponent.h"
 #include "../Interface/InterfaceDamage.h"
 #include "../Damage/BaseDamageType.h"
+#include "NiagaraSystem.h"
 #include "LibraryCard.generated.h"
+
+class IInterfaceHUD;
+
+#define ECC_Projectile ECC_GameTraceChannel7
+
+#define SingleTrace 1
+#define MultiTrace 8
 
 enum eCardCategory
 {
@@ -22,14 +31,17 @@ enum eCardCategory
 UENUM(BlueprintType)
 enum class eCardType : uint8
 {
-	eCardNone          UMETA(DisplayName = "None"),
-	eCardAbilityHealth  UMETA(DisplayName = "CardAbilityHealth"),
-	eCardAbilityDamage UMETA(DisplayName = "CardAbilityDamage"),
-	eCardAbilitySpeed  UMETA(DisplayName = "CardAbilitySpeed"),
-	eCardAbilityStamina  UMETA(DisplayName = "CardAbilityStamina"),
-	eCardWeaponMele    UMETA(DisplayName = "CardWeaponMele"),
-	eCardWeaponGun     UMETA(DisplayName = "CardWeaponGun"),
-	eCardMax           UMETA(DisplayName = "Max")
+	eCardNone             UMETA(DisplayName = "None"),
+	eCardAbilityHealth    UMETA(DisplayName = "CardAbilityHealth"),
+	eCardAbilityDamage    UMETA(DisplayName = "CardAbilityDamage"),
+	eCardAbilitySpeed     UMETA(DisplayName = "CardAbilitySpeed"),
+	eCardAbilityStamina   UMETA(DisplayName = "CardAbilityStamina"),
+	eCardWeaponMele       UMETA(DisplayName = "CardWeaponMele"),
+	eCardWeaponPistol     UMETA(DisplayName = "CardWeaponPistol"),
+	eCardWeaponRifle      UMETA(DisplayName = "CardWeaponRifle"),
+	eCardWeaponShotgun    UMETA(DisplayName = "CardWeaponShotgun"),
+	eCardWeaponSniper     UMETA(DisplayName = "CardWeaponSniper"),
+	eCardMax              UMETA(DisplayName = "Max")
 };
 
 UENUM(BlueprintType)
@@ -58,6 +70,15 @@ public:
 	UTexture2D* card_card;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPaperFlipbook* card_flipbook_effect;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UNiagaraSystem* card_niagara_trail;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UNiagaraSystem* card_niagara_impact;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<class UBaseDamageType> card_damage_type;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -77,6 +98,9 @@ public:
 		card_type(eCardType::eCardNone),
 		card_attack_type(eCardAttackType::eAttackOnce),
 		card_card(nullptr),
+		card_flipbook_effect(nullptr),
+		card_niagara_trail(nullptr),
+		card_niagara_impact(nullptr),
 		card_damage_type(nullptr),
 		card_durability(0),
 		card_attack_rate(0),
@@ -87,11 +111,15 @@ public:
 
 class NEOSTRIFE_API LibraryCard
 {
-protected:
-	bool LibraryCardCheck(FCardComponents card);
-	void LibraryCardUse(FCardComponents card, UWorld* world);
-	void LibraryPunchAttack(UWorld* world);
+//protected:
+public:
+	static bool LibraryCardCheck(UWorld* world, FCardComponents card);
+	static void LibraryCardUse(UWorld* world, FCardComponents card);
+	static bool LibraryCardDeflect(UWorld* world, FCardComponents card, UCharacterComponent* component);
 
 private:
-	void CardAbilityUse(FCardComponents card, eCardCategory category, UWorld* world);
+	static void CardAbilityUse(FCardComponents card, eCardCategory category, UWorld* world, int type_trace, FVector2D recoil_rage);
+
+private:
+	FTimerHandle TimerDeflect;
 };

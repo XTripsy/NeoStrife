@@ -12,9 +12,15 @@ ANeoStrifeHUD::ANeoStrifeHUD()
 	static ConstructorHelpers::FObjectFinder<UCurveFloat> curve_tween_card_attacking(TEXT("/Game/Curve/cFloat_TweenCardAttacking"));
 	static ConstructorHelpers::FObjectFinder<UCurveFloat> curve_tween_health_show(TEXT("/Game/Curve/cFloat_TweenHealthShow"));
 	static ConstructorHelpers::FObjectFinder<UCurveFloat> curve_tween_health_hide(TEXT("/Game/Curve/cFloat_TweenHealthHide"));
+	static ConstructorHelpers::FObjectFinder<UCurveFloat> curve_tween_splash_hide_show(TEXT("/Game/Curve/cFloat_TweenSplashShowHIde"));
+	static ConstructorHelpers::FObjectFinder<UCurveFloat> curve_tween_attack_effect_hide_show(TEXT("/Game/Curve/cFloat_TweenAttackEffectShowHIde"));
+	static ConstructorHelpers::FObjectFinder<UCurveFloat> curve_tween_attack_effect_rotation(TEXT("/Game/Curve/cFloat_TweenAttackEffectRotation"));
 	CurveTweenCardAttacking = curve_tween_card_attacking.Object;
 	CurveTweenHealthShow = curve_tween_health_show.Object;
 	CurveTweenHealthHide = curve_tween_health_hide.Object;
+	CurveTweenSplashHideShow = curve_tween_splash_hide_show.Object;
+	CurveTweenAttackEffectHideShow = curve_tween_attack_effect_hide_show.Object;
+	CurveTweenAttackEffectRotation = curve_tween_attack_effect_rotation.Object;
 
 	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_default_crosshair(TEXT("/Game/Widget/Texture/DefaultCrosshair"));
 	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_hook_crosshair(TEXT("/Game/Widget/Texture/HookCrosshair"));
@@ -24,9 +30,11 @@ ANeoStrifeHUD::ANeoStrifeHUD()
 	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_rifle_crosshair(TEXT("/Game/Widget/Texture/RifleCrosshairLine"));
 	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_sword_crosshair(TEXT("/Game/Widget/Texture/SwordCrosshairLine"));
 	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_ability_crosshair(TEXT("/Game/Widget/Texture/AbilityCrosshairLine"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_deflect_crosshair(TEXT("/Game/Widget/Texture/DeflectCrosshair"));
 	CrosshairsLine.Add(texture_rifle_crosshair.Object);
 	CrosshairsLine.Add(texture_sword_crosshair.Object);
 	CrosshairsLine.Add(texture_ability_crosshair.Object);
+	CrosshairsLine.Add(texture_deflect_crosshair.Object);
 
 	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_movement_idle(TEXT("/Game/Widget/Texture/Idle"));
 	static ConstructorHelpers::FObjectFinder<UTexture2D> texture_movement_run(TEXT("/Game/Widget/Texture/Run"));
@@ -48,6 +56,31 @@ ANeoStrifeHUD::ANeoStrifeHUD()
 	Movements.Add(texture_movement_vault.Object);
 	Movements.Add(texture_movement_zipline.Object);
 	Movements.Add(texture_movement_dash.Object);
+
+	static ConstructorHelpers::FObjectFinder<UTexture2D> deflect_1(TEXT("/Game/Widget/Texture/Ting"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> deflect_2(TEXT("/Game/Widget/Texture/Pling"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> mele_1(TEXT("/Game/Widget/Texture/Slash"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> mele_2(TEXT("/Game/Widget/Texture/Swoosh"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> pistol_1(TEXT("/Game/Widget/Texture/Pomp"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> pistol_2(TEXT("/Game/Widget/Texture/Bam"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> rifle_1(TEXT("/Game/Widget/Texture/Rat-a"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> rifle_2(TEXT("/Game/Widget/Texture/Rat-rat"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> shotgun_1(TEXT("/Game/Widget/Texture/Kaboom"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> shotgun_2(TEXT("/Game/Widget/Texture/Blam"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> sniper_1(TEXT("/Game/Widget/Texture/Thwip"));
+	static ConstructorHelpers::FObjectFinder<UTexture2D> sniper_2(TEXT("/Game/Widget/Texture/Powm"));
+	AttackEffects.Add(deflect_1.Object);
+	AttackEffects.Add(deflect_2.Object);
+	AttackEffects.Add(mele_1.Object);
+	AttackEffects.Add(mele_2.Object);
+	AttackEffects.Add(pistol_1.Object);
+	AttackEffects.Add(pistol_2.Object);
+	AttackEffects.Add(rifle_1.Object);
+	AttackEffects.Add(rifle_2.Object);
+	AttackEffects.Add(shotgun_1.Object);
+	AttackEffects.Add(shotgun_2.Object);
+	AttackEffects.Add(sniper_1.Object);
+	AttackEffects.Add(sniper_2.Object);
 
 	ProfileTrasform.Translation = FVector2D(0.0f, 250.0f);
 	ProfileTrasform.Scale = FVector2D(1.0f, 1.0f);
@@ -90,6 +123,9 @@ void ANeoStrifeHUD::BeginPlay()
 	WidgetCharacterCardsTextDurability = Cast<UTextBlock>(WidgetCharacter->WidgetTree->FindWidget(FName("CardDurabilityText")));
 	WidgetCharacterDisable = Cast<UWidget>(WidgetCharacter->WidgetTree->FindWidget(FName("AttackDisable")));
 	WidgetCharacterStamina = Cast<UProgressBar>(WidgetCharacter->WidgetTree->FindWidget(FName("Stamina")));
+	WidgetCharacterSplash = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("Splash")));
+	WidgetCharacterAttackEffect = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("AttackEffect")));
+	WidgetCharacterMuzzleFlash = Cast<UImage>(WidgetCharacter->WidgetTree->FindWidget(FName("MuzzleFlash")));
 
 	for (size_t i = 0; i < 5; i++)
 	{
@@ -100,17 +136,17 @@ void ANeoStrifeHUD::BeginPlay()
 	{
 		WidgetBlip = CreateWidget<UUserWidget>(GetWorld(), WidgetBlipClass);
 		WidgetEnemy.Add(WidgetBlip);
+		WidgetEnemy[i]->SetVisibility(ESlateVisibility::Hidden);
+		WidgetCharacterRadarPanel->AddChildToCanvas(WidgetEnemy[i]);
 	}
 
-	GetWorld()->GetTimerManager().SetTimer(RadarTimer, this, &ANeoStrifeHUD::Radar, .02f, true);
+	GetWorld()->GetTimerManager().SetTimer(RadarTimer, this, &ANeoStrifeHUD::Radar, .05f, true);
 
 }
 
 void ANeoStrifeHUD::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	/*float time = GetWorld()->GetTimeSeconds();
-	UE_LOG(LogTemp, Error, TEXT("time %f"), time);*/
 }
 
 void ANeoStrifeHUD::BindBloodSplatterUpdate(float value)
@@ -130,7 +166,10 @@ void ANeoStrifeHUD::Radar()
 	if (!APlayer) return;
 	if (!GetWorld()) return;
 
-	WidgetCharacterRadarPanel->ClearChildren();
+	for (int i = 0; i < WidgetEnemy.Num(); i++)
+	{
+		WidgetEnemy[i]->SetVisibility(ESlateVisibility::Hidden);
+	}
 
 	FVector start = APlayer->GetActorLocation();
 	FVector end = start + FVector::UpVector * 200;
@@ -140,15 +179,20 @@ void ANeoStrifeHUD::Radar()
 		UGameplayStatics::GetPlayerController(GetWorld(), 0)->GetPawn(), false,
 		[&](TArray<FHitResult> hit)
 		{
-
 			for (int i = 0; i < hit.Num(); i++)
 			{
 				if (!hit.IsValidIndex(i)) return;
 
 				if (i > WidgetEnemy.Num() - 1)
 				{
+					WidgetBlip = nullptr;
 					WidgetBlip = CreateWidget<UUserWidget>(GetWorld(), WidgetBlipClass);
+
+					if (!WidgetBlipClass)
+						continue;
+
 					WidgetEnemy.Add(WidgetBlip);
+					WidgetCharacterRadarPanel->AddChildToCanvas(WidgetEnemy[i]);
 				}
 
 				if (WidgetEnemy.IsValidIndex(i) && WidgetEnemy[i] && WidgetCharacterRadarPanel)
@@ -156,7 +200,7 @@ void ANeoStrifeHUD::Radar()
 					blip_trasform.Translation = CalculateEnemyPosition(hit[i].GetActor());
 					blip_trasform.Scale = FVector2D::One();
 					WidgetEnemy[i]->SetRenderTransform(blip_trasform);
-					if (!WidgetEnemy[i]->IsInViewport()) WidgetCharacterRadarPanel->AddChildToCanvas(WidgetEnemy[i]);
+					WidgetEnemy[i]->SetVisibility(ESlateVisibility::Visible);
 				}
 			}
 		},
@@ -166,7 +210,7 @@ void ANeoStrifeHUD::Radar()
 
 FVector2D ANeoStrifeHUD::CalculateEnemyPosition(AActor* actor)
 {
-	FVector location = APlayer->GetActorLocation();//UGameplayStatics::GetPlayerController(GetWorld(), 0)->GetPawn()->GetActorLocation();
+	FVector location = APlayer->GetActorLocation();
 	FVector enemy_location = actor->GetActorLocation();
 	FVector distance = enemy_location - location;
 	FRotator control_rotation = UGameplayStatics::GetPlayerController(GetWorld(), 0)->GetControlRotation();
@@ -236,7 +280,7 @@ void ANeoStrifeHUD::HealthIncrease(int total)
 	}
 }
 
-void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards)
+void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards, int condition)
 {
 	FSlateBrush brush, brush_line;
 
@@ -254,10 +298,11 @@ void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards)
 		return;
 	}
 
-	if (cards[0].card_type == eCardType::eCardWeaponGun)
+	if (cards[0].card_type == eCardType::eCardWeaponPistol || cards[0].card_type == eCardType::eCardWeaponRifle ||
+		cards[0].card_type == eCardType::eCardWeaponShotgun || cards[0].card_type == eCardType::eCardWeaponSniper)
 		brush_line.SetResourceObject(CrosshairsLine[0]);
 	else if (cards[0].card_type == eCardType::eCardWeaponMele)
-		brush_line.SetResourceObject(CrosshairsLine[1]);
+		brush_line.SetResourceObject(condition ? CrosshairsLine[3] : CrosshairsLine[1]);
 	else
 		brush_line.SetResourceObject(CrosshairsLine[2]);
 
@@ -345,6 +390,72 @@ void ANeoStrifeHUD::IDisplayDisableCardHUD(bool value)
 	FVector2D scale = value ? FVector2D(1, 1) : FVector2D(0, 0);
 	UCurveFloat* line = value ? CurveTweenHealthShow : CurveTweenHealthHide;
 	TweenCardDisable = UDBTweenWidget::DOLocalScaleByCurve("CardAttacking", .15f, WidgetCharacterDisable, scale, line, false);
+}
+
+void ANeoStrifeHUD::IDisplayingSplashHUD()
+{
+	float x = FMath::RandRange(-400, 400);
+	float y = FMath::RandRange(-300, 300);
+	TweenSplash = UDBTweenWidget::DOLocalScaleByCurve("Splash", .15f, WidgetCharacterSplash, FVector2D(1, 1), CurveTweenSplashHideShow, false);
+	TweenSplash->DBTweenReset("Splash");
+	WidgetCharacterSplash->RenderTransform.Translation = FVector2D(x, y);
+}
+
+void ANeoStrifeHUD::IDisplayingAttackEffectHUD(eCardType card_type, int condition)
+{
+	float x = FMath::RandRange(1.1f, 1.5f);
+	float y = FMath::RandRange(1.1f, 1.5f);
+
+	if (card_type == eCardType::eCardWeaponPistol || card_type == eCardType::eCardWeaponRifle ||
+		card_type == eCardType::eCardWeaponShotgun || card_type == eCardType::eCardWeaponSniper)
+		TweenMuzzleFlash = UDBTweenWidget::DOLocalScaleByCurve("MuzzleFlash", .05f, WidgetCharacterMuzzleFlash, FVector2D(x, y), CurveTweenCardAttacking, false);
+
+	x = FMath::RandRange(-300, 300);
+	y = FMath::RandRange(-300, 300);
+	float angle = FMath::RandRange(-15, 15);
+	WidgetCharacterAttackEffect->RenderTransform.Scale = FVector2D::Zero();
+	WidgetCharacterAttackEffect->RenderTransform.Angle = 0;
+	TweenAttackEffect = UDBTweenWidget::DOLocalScaleByCurve("AttackEffect", .2f, WidgetCharacterAttackEffect, FVector2D(1, 1), CurveTweenSplashHideShow, false);
+	TweenAttackEffectRotation = UDBTweenWidget::DOLocalAngleByCurve("AttackEffectRotation", .2f, WidgetCharacterAttackEffect, angle, CurveTweenAttackEffectRotation, false);
+	TweenAttackEffect->DBTweenReset("AttackEffect");
+	TweenAttackEffectRotation->DBTweenReset("AttackEffectRotation");
+	WidgetCharacterAttackEffect->RenderTransform.Translation = FVector2D(x, y);
+	WidgetCharacterAttackEffect->RenderTransform.Angle = FMath::RandRange(-10, 10);
+
+	if (condition)
+	{
+		WidgetCharacterAttackEffect->SetBrushFromTexture(AttackEffects[FMath::RandRange(0, 1)]);
+		return;
+	}
+
+	switch (card_type)
+	{
+		case eCardType::eCardAbilityHealth:
+			break;
+		case eCardType::eCardAbilityDamage:
+			break;
+		case eCardType::eCardAbilitySpeed:
+			break;
+		case eCardType::eCardAbilityStamina:
+			break;
+		case eCardType::eCardWeaponMele:
+			WidgetCharacterAttackEffect->SetBrushFromTexture(AttackEffects[FMath::RandRange(2, 3)]);
+			break;
+		case eCardType::eCardWeaponPistol:
+			WidgetCharacterAttackEffect->SetBrushFromTexture(AttackEffects[FMath::RandRange(4, 5)]);
+			break;
+		case eCardType::eCardWeaponRifle:
+			WidgetCharacterAttackEffect->SetBrushFromTexture(AttackEffects[FMath::RandRange(6, 7)]);
+			break;
+		case eCardType::eCardWeaponShotgun:
+			WidgetCharacterAttackEffect->SetBrushFromTexture(AttackEffects[FMath::RandRange(8, 9)]);
+			break;
+		case eCardType::eCardWeaponSniper:
+			WidgetCharacterAttackEffect->SetBrushFromTexture(AttackEffects[FMath::RandRange(10, 11)]);
+			break;
+		default:
+			break;
+	}
 }
 
 void ANeoStrifeHUD::IChangeCrosshairHUD(int crosshair_type)

@@ -32,6 +32,8 @@ public:
 	virtual void IUnAttack() {};
 	virtual void ISwitch(const FInputActionValue& Value) {};
 	virtual void ICardGacha() {};
+	virtual void IDeflect() {};
+	virtual void IUnDeflect() {};
 	virtual void ISlide() {};
 	virtual void IDash() {};
 	virtual void IKick() {};

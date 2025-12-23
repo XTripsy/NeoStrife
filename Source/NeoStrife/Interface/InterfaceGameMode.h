@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "UObject/Interface.h"
 #include "../DataCard.h"
+#include "../Projectile.h"
+#include "NiagaraSystem.h"
 #include "InterfaceGameMode.generated.h"
 
 // This class does not need to be modified.
@@ -25,4 +27,7 @@ class NEOSTRIFE_API IInterfaceGameMode
 public:
 	virtual UDataCard* IGetCardAbilityLibrary(int index) const = 0;
 	virtual int IGetCardLibraryLength() const = 0;
+	virtual void IAddProjectile(AProjectile* projectile) {};
+	virtual void ISpawnProjectile(FVector start_location, FVector hit_location, FVector hit_normal, bool bIsHited,
+		UNiagaraSystem* niagara_trail, UNiagaraSystem* niagara_impact) {};
 };

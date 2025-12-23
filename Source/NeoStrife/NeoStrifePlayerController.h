@@ -77,6 +77,8 @@ private:
 	void UnAttack();
 	void Switch(const FInputActionValue& Value);
 	void Gacha();
+	void Deflect();
+	void UnDeflect();
 	void Slide();
 	void Dash();
 	void Kick();

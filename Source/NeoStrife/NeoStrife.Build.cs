@@ -19,7 +19,9 @@ public class NeoStrife : ModuleRules
             "Slate", 
             "SlateCore",
             "CableComponent",
-            "DBTween"
+            "DBTween",
+            "Paper2D",
+            "Niagara"
         });
 
         PublicIncludePaths.AddRange(new string[] { 

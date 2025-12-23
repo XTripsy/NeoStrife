@@ -5,6 +5,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "../Camera/CameraShakeAttack.h"
 #include "../Camera/CameraShakeDamaged.h"
+#include "../Camera/CameraShakeDeflect.h"
 
 void LibraryFunction::LibraryCapsuleTraceByChannel(UWorld* World, FVector Start, FVector End, float Radius, float HalfHeight,
 	ECollisionChannel TraceChannel, const AActor* ignore, bool isDebug, std::function<void(FHitResult)> onHit, std::function<void()> unHit)
@@ -161,6 +162,43 @@ void LibraryFunction::LibraryLineTraceByChannel(UWorld* World, FVector Start, FV
 	);
 }
 
+void LibraryFunction::LibraryMultiLineTraceByChannel(UWorld* World, FVector Start, FVector End, 
+	ECollisionChannel TraceChannel, const AActor* ignore, bool isDebug, std::function<void(TArray<FHitResult>&)> onHit, std::function<void()> unHit)
+{
+	TArray<FHitResult> HitResults;
+	FCollisionQueryParams QueryParams;
+	QueryParams.bTraceComplex = true;
+	QueryParams.AddIgnoredActor(ignore);
+
+	bool bHit = World->LineTraceMultiByChannel(
+		HitResults,
+		Start,
+		End,
+		TraceChannel,
+		QueryParams
+	);
+
+	if (bHit)
+		onHit(HitResults);
+	else
+		unHit();
+
+	if (!isDebug)
+		return;
+
+	FColor TraceColor = bHit ? FColor::Green : FColor::Red;
+	DrawDebugLine(
+		World,
+		Start,
+		End,
+		TraceColor,
+		false,
+		1.5f,
+		0,
+		1
+	);
+}
+
 void LibraryFunction::LibraryBoxTraceByChannel(UWorld* World, FVector Start, FVector End, FVector BoxExtent,
 	ECollisionChannel TraceChannel, const AActor* ignore, bool isDebug, std::function<void(FHitResult)> onHit, std::function<void()> unHit)
 {
@@ -207,6 +245,9 @@ void LibraryFunction::LibraryCameraShake(APlayerCameraManager* camera_manager, i
 			break;
 		case 1:
 			camera_manager->StartCameraShake(UCameraShakeDamaged::StaticClass(), 1, ECameraShakePlaySpace::CameraLocal, FRotator::ZeroRotator);
+			break;
+		case 2:
+			camera_manager->StartCameraShake(UCameraShakeDeflect::StaticClass(), 1, ECameraShakePlaySpace::CameraLocal, FRotator::ZeroRotator);
 			break;
 		default:
 			break;

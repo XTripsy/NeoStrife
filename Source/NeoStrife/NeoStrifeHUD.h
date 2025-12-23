@@ -52,6 +52,9 @@ private:
 	UImage* WidgetCharacterCrosshair;
 	UImage* WidgetCharacterProfile;
 	UImage* WidgetCharacterMovementDisplay;
+	UImage* WidgetCharacterSplash;
+	UImage* WidgetCharacterAttackEffect;
+	UImage* WidgetCharacterMuzzleFlash;
 	TArray<UImage*> WidgetCharacterCardsTexture;
 	TArray<UWidget*> WidgetCharacterHealths;
 	TArray<UImage*> WidgetCharacterBloodSplatter;
@@ -61,6 +64,7 @@ private:
 	TArray<UTexture2D*> Crosshairs;
 	TArray<UTexture2D*> CrosshairsLine;
 	TArray<UTexture2D*> Movements;
+	TArray<UTexture2D*> AttackEffects;
 
 	UTextBlock* WidgetCharacterTimer;
 
@@ -69,6 +73,10 @@ private:
 	UDBTweenFloat* TweenBloodSplatter;
 	UDBTweenFloat* TweenProfileTrasform;
 	UDBTweenWidget* TweenCrosshairLine;
+	UDBTweenWidget* TweenSplash;
+	UDBTweenWidget* TweenAttackEffect;
+	UDBTweenWidget* TweenAttackEffectRotation;
+	UDBTweenWidget* TweenMuzzleFlash;
 	UDBTweenWidget* TweenHealth_1;
 	UDBTweenWidget* TweenHealth_2;
 	UDBTweenWidget* TweenHealth_3;
@@ -83,6 +91,9 @@ private:
 	UCurveFloat* CurveTweenCardAttacking;
 	UCurveFloat* CurveTweenHealthShow;
 	UCurveFloat* CurveTweenHealthHide;
+	UCurveFloat* CurveTweenSplashHideShow;
+	UCurveFloat* CurveTweenAttackEffectHideShow;
+	UCurveFloat* CurveTweenAttackEffectRotation;
 
 	UFUNCTION()
 	void BindBloodSplatterUpdate(float value);
@@ -109,10 +120,12 @@ private:
 public:
 	// interface Hud
 
-	virtual void IDisplayingCardHUD(std::vector<FCardComponents> cards) override;
+	virtual void IDisplayingCardHUD(std::vector<FCardComponents> cards, int condition) override;
 	virtual void IDisplayingHealthHUD(int total_health, int type) override;
 	virtual void IDisplayingStaminaHUD(float value) override;
 	virtual void IDisplayDisableCardHUD(bool value) override;
+	virtual void IDisplayingSplashHUD() override;
+	virtual void IDisplayingAttackEffectHUD(eCardType card_type, int condition) override;
 	virtual void IChangeCrosshairHUD(int crosshair_type) override;
 	virtual void IChangeMovementDisplayHUD(int movement_type) override;
 	virtual void IFloatingPanelHUD(float yPos, float angle, FVector2D scale) override;
