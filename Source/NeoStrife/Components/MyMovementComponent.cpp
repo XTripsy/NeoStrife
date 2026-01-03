@@ -2,33 +2,23 @@
 
 
 #include "../Components/MyMovementComponent.h"
+#include <InputActionValue.h>
 
 // Sets default values for this component's properties
 UMyMovementComponent::UMyMovementComponent()
 {
-	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
-	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = true;
 
-	// ...
 }
 
-
-// Called when the game starts
-void UMyMovementComponent::BeginPlay()
+void UMyMovementComponent::Init(APawn* comp)
 {
-	Super::BeginPlay();
-
-	// ...
-	
+	_character = comp;
 }
 
-
-// Called every frame
-void UMyMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+void UMyMovementComponent::Move(const FInputActionValue& value)
 {
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	FVector2D movement = value.Get<FVector2D>();
 
-	// ...
+	_character->AddMovementInput(_character->GetActorRightVector(), movement.X);
+	_character->AddMovementInput(_character->GetActorForwardVector(), movement.Y);
 }
-

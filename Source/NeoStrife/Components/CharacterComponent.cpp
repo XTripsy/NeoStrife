@@ -2,18 +2,55 @@
 
 
 #include "../Components/CharacterComponent.h"
+#include "MyDashComponent.h"
+
+void UCharacterComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	UMyDashComponent* dashComp = GetOwner()->FindComponentByClass<UMyDashComponent>();
+	if (dashComp)
+	{
+		dashComp->OnUpdateStamina.BindUObject(this, &UCharacterComponent::_UpdateStamina);
+		dashComp->OnGetStamina.BindUObject(this, &UCharacterComponent::_GetStamina);
+	}
+}
+
+void UCharacterComponent::_UpdateStamina(float value)
+{
+	_Stamina += value;
+	_Stamina = FMath::Clamp(_Stamina, 0.0f, fMaxStamina);
+	OnStaminaChange.Execute((_Stamina / 3) * .99f);
+}
+
+float UCharacterComponent::_GetStamina()
+{
+	return _Stamina;
+}
+
+void UCharacterComponent::UpdateHealth(float value, eDamageCrowdControl damageCC, float abilityTime)
+{
+	_Health -= value;
+	int type = (value > 0)? 1 : 0;
+	OnHealthChange.Execute((int)_Health, type);
+}
+
+float UCharacterComponent::_GetHealth()
+{
+	return _Health;
+}
 
 void UCharacterComponent::SetComponentIncrease(eComponentCategory component, float value)
 {
 	switch (component)
 	{
 		case eComponentHealth:
-			fComponentHealth += value;
-			fComponentHealth = FMath::Clamp(fComponentHealth, 0.0f, fMaxHealth);
+			_Health += value;
+			_Health = FMath::Clamp(_Health, 0.0f, fMaxHealth);
 			break;
 		case eComponentStamina:
-			fComponentStamina += value;
-			fComponentStamina = FMath::Clamp(fComponentStamina, 0.0f, fMaxStamina);
+			_Stamina += value;
+			_Stamina = FMath::Clamp(_Stamina, 0.0f, fMaxStamina);
 			break;
 		default:
 			break;
@@ -25,12 +62,12 @@ void UCharacterComponent::SetComponentDecrease(eComponentCategory component, flo
 	switch (component)
 	{
 		case eComponentHealth:
-			fComponentHealth -= value;
-			fComponentHealth = FMath::Clamp(fComponentHealth, 0.0f, fMaxHealth);
+			_Health -= value;
+			_Health = FMath::Clamp(_Health, 0.0f, fMaxHealth);
 			break;
 		case eComponentStamina:
-			fComponentStamina -= value;
-			fComponentStamina = FMath::Clamp(fComponentStamina, 0.0f, fMaxStamina);
+			_Stamina -= value;
+			_Stamina = FMath::Clamp(_Stamina, 0.0f, fMaxStamina);
 			break;
 		default:
 			break;
@@ -70,10 +107,10 @@ float UCharacterComponent::GetComponentCategory(eComponentCategory component)
 	switch (component)
 	{
 		case eComponentHealth:
-			return fComponentHealth;
+			return _Health;
 			break;
 		case eComponentStamina:
-			return fComponentStamina;
+			return _Stamina;
 			break;
 		default:
 			return 0;

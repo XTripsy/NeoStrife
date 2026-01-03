@@ -6,6 +6,8 @@
 #include "Components/ActorComponent.h"
 #include "MyMovementComponent.generated.h"
 
+struct FInputActionValue;
+class APawn;
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class NEOSTRIFE_API UMyMovementComponent : public UActorComponent
@@ -16,13 +18,10 @@ public:
 	// Sets default values for this component's properties
 	UMyMovementComponent();
 
-protected:
-	// Called when the game starts
-	virtual void BeginPlay() override;
+private:
+	APawn* _character;
 
-public:	
-	// Called every frame
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
-
-		
+public:
+	void Init(APawn* comp);
+	void Move(const FInputActionValue& value);
 };

@@ -6,15 +6,22 @@
 #include "NeoStrifeHUD.h"
 #include "Interface/InterfaceProjectile.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Refactor/MyCharacter.h"
+#include "Refactor/MyPlayerController.h"
+#include "Refactor/MyHUD.h"
 
 ANeoStrifeGameMode::ANeoStrifeGameMode()
 	: Super()
 {
-	DefaultPawnClass = ANeoStrifeCharacter::StaticClass();
+	/*DefaultPawnClass = ANeoStrifeCharacter::StaticClass();
 
 	PlayerControllerClass = ANeoStrifePlayerController::StaticClass();
 
-	HUDClass = ANeoStrifeHUD::StaticClass();
+	HUDClass = ANeoStrifeHUD::StaticClass();*/
+
+	DefaultPawnClass = AMyCharacter::StaticClass();
+	PlayerControllerClass = AMyPlayerController::StaticClass();
+	HUDClass = AMyHUD::StaticClass();
 
 	GameSessionClass = nullptr;
 	ReplaySpectatorPlayerControllerClass = nullptr;

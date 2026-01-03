@@ -1,70 +1,77 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "../Components/CharacterComponent.h"
 #include "../Components/MyDashComponent.h"
+#include "../Refactor/MyCharacter.h"
+#include <GameFramework/CharacterMovementComponent.h>
+#include <InputActionValue.h>
 
-// Sets default values for this component's properties
 UMyDashComponent::UMyDashComponent()
 {
-	// Set this component to be initialized when the game starts, and to be ticked every frame.  You can turn these features
-	// off to improve performance if you don't need them.
-	PrimaryComponentTick.bCanEverTick = true;
-
-	// ...
+	SpeedDash = 5500.f;
 }
 
-
-// Called when the game starts
-void UMyDashComponent::BeginPlay()
+void UMyDashComponent::Init(UCharacterMovementComponent* moveComp, eMyMovementMode* movementMode)
 {
-	Super::BeginPlay();
-
-	// ...
-	
+	_characterMovementComponent = moveComp;
+	_movementMode = movementMode;
 }
 
-
-// Called every frame
-void UMyDashComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+void UMyDashComponent::StartDash(float value)
 {
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-
-	// ...
+	_characterMovementComponent->Velocity = _characterMovementComponent->Velocity.GetSafeNormal() * SpeedDash * value + GetOwner()->GetActorUpVector() * -480.0f;
 }
 
-void UMyDashComponent::BindDash(float value)
+void UMyDashComponent::EndDash(float value)
 {
+	OnActionLineChanged.Execute(0);
 
+	UpdateStamina();
+
+	if (_characterMovementComponent->MovementMode == EMovementMode::MOVE_Falling)
+	{
+		*_movementMode = eMyMovementMode::eDash;
+		return;
+	}
+
+	*_movementMode = eMyMovementMode::eWalk;
 }
 
-void UMyDashComponent::BindEndDash(float value)
+void UMyDashComponent::UpdateStamina()
 {
-
-}
-
-void UMyDashComponent::Dash(UCharacterComponent* character, FTimerHandle timer)
-{
-	TweenDashVelocity = UDBTweenFloat::DOFloat("BindDashVelocity", .2f, 0, 1, EaseType::OutCubic, false);
-	TweenDashVelocity->OnUpdate.AddUniqueDynamic(this, &UMyDashComponent::BindDash);
-	TweenDashVelocity->OnComplete.AddUniqueDynamic(this, &UMyDashComponent::BindEndDash);
-
-	if (GetWorld()->GetTimerManager().IsTimerActive(timer))
-		GetWorld()->GetTimerManager().ClearTimer(timer);
-
-	GetWorld()->GetTimerManager().SetTimer(timer, [&]()
+	GetWorld()->GetTimerManager().SetTimer(_timerIncreaseStamina, [this]()
 		{
-			if (character->GetComponentCategory(eComponentStamina) >= 3)
+			if (OnGetStamina.Execute() >= 3)
 			{
-				GetWorld()->GetTimerManager().ClearTimer(timer);
-				character->SetComponentDecrease(eComponentStamina, character->GetComponentCategory(eComponentStamina), eNoneCC, 0);
-				character->SetComponentIncrease(eComponentStamina, 3);
+				GetWorld()->GetTimerManager().ClearTimer(_timerIncreaseStamina);
 				return;
 			}
 
-			character->SetComponentIncrease(eComponentStamina, .2f);
-			//InterfaceHUD->IDisplayingStaminaHUD((CharacterComponent->GetComponentCategory(eComponentStamina) / 3) * .99f);
-		}, 1.5f, true, 2
+			OnUpdateStamina.Execute(.2f);
+		},
+		1.5f, true, 2
 	);
 }
 
+void UMyDashComponent::Dash(const FInputActionValue& value)
+{
+	bool dash = value.Get<bool>();
+
+	if (!dash) return;
+
+	if (_characterMovementComponent->Velocity.Length() < 500 || *_movementMode != eMyMovementMode::eWalk ||
+		_characterMovementComponent->Velocity.Length() > 800 || OnGetStamina.Execute() < 1)
+		return;
+
+	OnUpdateStamina.Execute(-1);
+	OnActionLineChanged.Execute(1);
+
+	*_movementMode = eMyMovementMode::eDash;
+
+	_tweenDashVelocity = UDBTweenFloat::DOFloat("BindDashVelocity", .2f, 0, 1, EaseType::OutCubic, false);
+	_tweenDashVelocity->OnUpdate.AddUniqueDynamic(this, &UMyDashComponent::StartDash);
+	_tweenDashVelocity->OnComplete.AddUniqueDynamic(this, &UMyDashComponent::EndDash);
+
+	if (GetWorld()->GetTimerManager().IsTimerActive(_timerIncreaseStamina))
+		GetWorld()->GetTimerManager().ClearTimer(_timerIncreaseStamina);
+}

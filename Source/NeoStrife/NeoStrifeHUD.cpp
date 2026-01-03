@@ -1,14 +1,16 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
-
 #include "NeoStrifeHUD.h"
-#include "Blueprint/WidgetTree.h"
-#include "Blueprint/UserWidget.h"
-#include "Components/CanvasPanel.h"
-#include "Kismet/GameplayStatics.h"
+#include "ComponentsHUD/MyStaminaComponentHUD.h"
+#include <Blueprint/WidgetTree.h>
+#include <Blueprint/UserWidget.h>
+#include <Components/CanvasPanel.h>
+#include <Kismet/GameplayStatics.h>
 
 ANeoStrifeHUD::ANeoStrifeHUD()
 {
+	staminaComponent = CreateDefaultSubobject<UMyStaminaComponentHUD>(TEXT("StaminaComponent"));
+
 	static ConstructorHelpers::FObjectFinder<UCurveFloat> curve_tween_card_attacking(TEXT("/Game/Curve/cFloat_TweenCardAttacking"));
 	static ConstructorHelpers::FObjectFinder<UCurveFloat> curve_tween_health_show(TEXT("/Game/Curve/cFloat_TweenHealthShow"));
 	static ConstructorHelpers::FObjectFinder<UCurveFloat> curve_tween_health_hide(TEXT("/Game/Curve/cFloat_TweenHealthHide"));
@@ -142,6 +144,8 @@ void ANeoStrifeHUD::BeginPlay()
 
 	GetWorld()->GetTimerManager().SetTimer(RadarTimer, this, &ANeoStrifeHUD::Radar, .05f, true);
 
+	UCanvasPanel* mainPanel = Cast<UCanvasPanel>(WidgetCharacter->WidgetTree->FindWidget(FName("CanvasPanel")));
+	staminaComponent->Init(mainPanel);
 }
 
 void ANeoStrifeHUD::Tick(float DeltaTime)
@@ -280,11 +284,17 @@ void ANeoStrifeHUD::HealthIncrease(int total)
 	}
 }
 
-void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards, int condition)
+void ANeoStrifeHUD::IDisplayingCardHUD(TArray<FCardComponents> cards, int condition)
 {
-	FSlateBrush brush, brush_line;
+	/*FSlateBrush brush, brush_line;
 
-	if (cards.empty())
+	std::vector<FCardComponents> card;
+	for (auto& a : cards)
+	{
+		card.push_back(*a);
+	}
+
+	if (card.empty())
 	{
 		WidgetCharacterCardsTextDurability->SetText(FText::FromString(""));
 		TweenProfileTrasform = UDBTweenFloat::DOFloat("TweenProfileTrasform", .1f, ProfileTrasform.Translation.Y, 250.0f, EaseType::OutBack, false);
@@ -298,27 +308,27 @@ void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards, int c
 		return;
 	}
 
-	if (cards[0].card_type == eCardType::eCardWeaponPistol || cards[0].card_type == eCardType::eCardWeaponRifle ||
-		cards[0].card_type == eCardType::eCardWeaponShotgun || cards[0].card_type == eCardType::eCardWeaponSniper)
+	if (card[0].card_type == eCardType::eCardWeaponPistol || card[0].card_type == eCardType::eCardWeaponRifle ||
+		card[0].card_type == eCardType::eCardWeaponShotgun || card[0].card_type == eCardType::eCardWeaponSniper)
 		brush_line.SetResourceObject(CrosshairsLine[0]);
-	else if (cards[0].card_type == eCardType::eCardWeaponMele)
+	else if (card[0].card_type == eCardType::eCardWeaponMele)
 		brush_line.SetResourceObject(condition ? CrosshairsLine[3] : CrosshairsLine[1]);
 	else
 		brush_line.SetResourceObject(CrosshairsLine[2]);
 
 	WidgetCharacterCrosshairLine->SetBrush(brush_line);
 
-	if (cards.size() <= 2)
+	if (card.size() <= 2)
 	{
 		TweenProfileTrasform = UDBTweenFloat::DOFloat("TweenProfileTrasform", .1f, ProfileTrasform.Translation.Y, 50.0f, EaseType::OutBack, false);
 		TweenProfileTrasform->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeHUD::BindProfileTrasformUpdate);
 	}
-	else if (cards.size() <= 4)
+	else if (card.size() <= 4)
 	{
 		TweenProfileTrasform = UDBTweenFloat::DOFloat("TweenProfileTrasform", .1f, ProfileTrasform.Translation.Y, -45.0f, EaseType::OutBack, false);
 		TweenProfileTrasform->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeHUD::BindProfileTrasformUpdate);
 	}
-	else if (cards.size() == 5)
+	else if (card.size() == 5)
 	{
 		TweenProfileTrasform = UDBTweenFloat::DOFloat("TweenProfileTrasform", .1f, ProfileTrasform.Translation.Y, -70.0f, EaseType::OutBack, false);
 		TweenProfileTrasform->OnUpdate.AddUniqueDynamic(this, &ANeoStrifeHUD::BindProfileTrasformUpdate);
@@ -326,17 +336,17 @@ void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards, int c
 
 	for (int i = 0; i < 5; i++)
 	{
-		if (i > cards.size() - 1)
+		if (i > card.size() - 1)
 			WidgetCharacterCardsTexture[i]->SetVisibility(ESlateVisibility::Hidden);
 		else
 		{
-			brush.SetResourceObject(cards[i].card_card);
+			brush.SetResourceObject(card[i].card_card);
 			WidgetCharacterCardsTexture[i]->SetBrush(brush);
 			WidgetCharacterCardsTexture[i]->SetVisibility(ESlateVisibility::Visible);
 		}
 	}
 
-	WidgetCharacterCardsTextDurability->SetText(FText::AsNumber(cards[0].card_durability));
+	WidgetCharacterCardsTextDurability->SetText(FText::AsNumber(card[0].card_durability));
 
 	TweenCrosshairLine->DBTweenReset("CrosshairLine");
 	TweenCardAttacking->DBTweenReset("CardAttacking");
@@ -348,7 +358,7 @@ void ANeoStrifeHUD::IDisplayingCardHUD(std::vector<FCardComponents> cards, int c
 		TweenCrosshairLine = UDBTweenWidget::DOLocalScaleByCurve("CrosshairLine", .15f, WidgetCharacterCrosshairLine, FVector2D(1, 1), CurveTweenCardAttacking, false);
 
 	TweenCardAttacking = UDBTweenWidget::DOLocalScaleByCurve("CardAttacking", .15f, WidgetCharacterCardsTexture[0], FVector2D(1.1f, 1.1f), CurveTweenCardAttacking, false);
-	TweenCardTextAttacking = UDBTweenWidget::DOLocalScaleByCurve("CardTextAttacking", .2f, WidgetCharacterCardsTextDurability, FVector2D(1.1f, 1.1f), CurveTweenCardAttacking, false);
+	TweenCardTextAttacking = UDBTweenWidget::DOLocalScaleByCurve("CardTextAttacking", .2f, WidgetCharacterCardsTextDurability, FVector2D(1.1f, 1.1f), CurveTweenCardAttacking, false);*/
 }
 
 void ANeoStrifeHUD::IDisplayingHealthHUD(int total_health, int type)
@@ -368,7 +378,7 @@ void ANeoStrifeHUD::IDisplayingHealthHUD(int total_health, int type)
 
 void ANeoStrifeHUD::IDisplayingStaminaHUD(float value)
 {
-	WidgetCharacterStamina->SetPercent(value);
+	/*WidgetCharacterStamina->SetPercent(value);
 
 	if (value >= .99f && WidgetCharacterStamina->RenderTransform.Scale != FVector2D::Zero())
 	{
@@ -382,7 +392,8 @@ void ANeoStrifeHUD::IDisplayingStaminaHUD(float value)
 		return;
 	}
 
-	TweenStamina = UDBTweenWidget::DOLocalScaleByCurve("Stamina", .15f, WidgetCharacterStamina, FVector2D(1.1, 1.1), CurveTweenCardAttacking, false);
+	TweenStamina = UDBTweenWidget::DOLocalScaleByCurve("Stamina", .15f, WidgetCharacterStamina, FVector2D(1.1, 1.1), CurveTweenCardAttacking, false);*/
+	staminaComponent->DisplayingStamina(value);
 }
 
 void ANeoStrifeHUD::IDisplayDisableCardHUD(bool value)

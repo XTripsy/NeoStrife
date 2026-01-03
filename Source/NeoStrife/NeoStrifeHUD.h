@@ -22,10 +22,15 @@
 
 #define ECC_Enemy ECC_GameTraceChannel6
 
+class UMyStaminaComponentHUD;
+
 UCLASS()
 class NEOSTRIFE_API ANeoStrifeHUD : public AHUD, public IInterfaceHUD
 {
 	GENERATED_BODY()
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Camera, meta = (AllowPrivateAccess = "true"))
+	UMyStaminaComponentHUD* staminaComponent;
 
 public:
 	ANeoStrifeHUD();
@@ -48,17 +53,17 @@ private:
 	UWidget* WidgetCharacterFloatingPanel;
 	UCanvasPanel* WidgetCharacterRadarPanel;
 	UImage* WidgetCharacterCrosshairLine;
-	UWidget* WidgetCharacterDisable;
 	UImage* WidgetCharacterCrosshair;
+	UWidget* WidgetCharacterDisable;
 	UImage* WidgetCharacterProfile;
 	UImage* WidgetCharacterMovementDisplay;
 	UImage* WidgetCharacterSplash;
 	UImage* WidgetCharacterAttackEffect;
 	UImage* WidgetCharacterMuzzleFlash;
 	TArray<UImage*> WidgetCharacterCardsTexture;
+	UTextBlock* WidgetCharacterCardsTextDurability;
 	TArray<UWidget*> WidgetCharacterHealths;
 	TArray<UImage*> WidgetCharacterBloodSplatter;
-	UTextBlock* WidgetCharacterCardsTextDurability;
 	UProgressBar* WidgetCharacterStamina;
 
 	TArray<UTexture2D*> Crosshairs;
@@ -120,7 +125,7 @@ private:
 public:
 	// interface Hud
 
-	virtual void IDisplayingCardHUD(std::vector<FCardComponents> cards, int condition) override;
+	virtual void IDisplayingCardHUD(TArray<FCardComponents> cards, int condition) override;
 	virtual void IDisplayingHealthHUD(int total_health, int type) override;
 	virtual void IDisplayingStaminaHUD(float value) override;
 	virtual void IDisplayDisableCardHUD(bool value) override;

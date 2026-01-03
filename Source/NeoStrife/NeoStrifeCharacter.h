@@ -69,24 +69,24 @@ class UInputAction;
 class UInputMappingContext;
 struct FInputActionValue;
 
-enum eMovementMode
-{
-	eNone,
-	eWalk,
-	eFalling,
-	eWallRun,
-	eSlide,
-	eDash,
-	eZipline,
-	eHook,
-	eVaulting
-};
-
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
 UCLASS(config=Game)
 class ANeoStrifeCharacter : public ACharacter, public IInterfaceControlled, public IInterfaceCharacter
 {
+	enum eeMovementMode
+	{
+		eNone,
+		eWalk,
+		eFalling,
+		eWallRun,
+		eSlide,
+		eDash,
+		eZipline,
+		eHook,
+		eVaulting
+	};
+
 	GENERATED_BODY()
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Camera, meta = (AllowPrivateAccess = "true"))
@@ -207,7 +207,7 @@ private:
 
 	// variable movement
 
-	eMovementMode eCurrentMovementMode;
+	eeMovementMode eCurrentMovementMode;
 
 	UDBTweenFloat* TweenPostProcess;
 	UDBTweenFloat* TweenCameraPOV;
@@ -254,6 +254,7 @@ private:
 
 	// variable card
 	std::vector<FCardComponents> lOwnCard;
+	//TArray<FCardComponents*> lOwnCard;
 	FTimerHandle TimerFireRate;
 	bool bIsFiring, bIsCanFiring = true, bIsDeflecting;
 	int8 iLengthCard;
